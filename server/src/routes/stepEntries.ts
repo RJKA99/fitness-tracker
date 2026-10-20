@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
+import { authenticate } from '../middleware/apiAuth.js';
 import { StepEntryModel } from '../models/StepEntry.js';
 import { startOfDay } from '../utils/dates.js';
 
 export const stepEntriesRouter = Router();
-stepEntriesRouter.use(requireAuth);
+stepEntriesRouter.use(authenticate);
 
 stepEntriesRouter.get('/', async (req, res) => {
   const { from, to } = req.query;
@@ -19,15 +19,17 @@ stepEntriesRouter.get('/', async (req, res) => {
   res.json({ stepEntries });
 });
 
-// Upsert: one step entry per day.
+// Upsert: one step entry per day. Requests authenticated with an API key
+// (the iOS Shortcuts automation) are tagged as such instead of "manual".
 stepEntriesRouter.put('/', async (req, res) => {
   const { date, steps } = req.body ?? {};
   if (!date || typeof steps !== 'number') {
     return res.status(400).json({ error: 'date and steps are required' });
   }
+  const source = req.authMethod === 'apikey' ? 'healthkit_shortcut' : 'manual';
   const stepEntry = await StepEntryModel.findOneAndUpdate(
     { userId: req.userId, date: startOfDay(date) },
-    { steps, source: 'manual' },
+    { steps, source },
     { upsert: true, new: true }
   );
   res.json({ stepEntry });

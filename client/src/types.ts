@@ -22,6 +22,14 @@ export interface RegisterProfileFields {
   activityLevel: ActivityLevel;
 }
 
+export interface ApiKeySummary {
+  _id: string;
+  name: string;
+  keyPrefix: string;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
 export interface Exercise {
   _id: string;
   name: string;

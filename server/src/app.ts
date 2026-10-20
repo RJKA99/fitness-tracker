@@ -8,6 +8,7 @@ import { weightEntriesRouter } from './routes/weightEntries.js';
 import { stepEntriesRouter } from './routes/stepEntries.js';
 import { foodsRouter } from './routes/foods.js';
 import { profileRouter } from './routes/profile.js';
+import { apiKeysRouter } from './routes/apiKeys.js';
 import { getDb } from './db.js';
 
 export const app = express();
@@ -34,6 +35,7 @@ app.use('/api/weight-entries', weightEntriesRouter);
 app.use('/api/step-entries', stepEntriesRouter);
 app.use('/api/foods', foodsRouter);
 app.use('/api/profile', profileRouter);
+app.use('/api/api-keys', apiKeysRouter);
 
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err);

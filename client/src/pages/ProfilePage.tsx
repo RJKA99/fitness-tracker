@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../api/client';
 import { Layout } from '../components/Layout';
-import type { ActivityLevel, Profile, Sex } from '../types';
+import { formatDate } from '../utils/dates';
+import type { ActivityLevel, ApiKeySummary, Profile, Sex } from '../types';
 
 const ACTIVITY_LEVELS: { value: ActivityLevel; label: string }[] = [
   { value: 'sedentary', label: 'Istuva (ei liikuntaa)' },
@@ -23,6 +24,14 @@ export function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [apiKeys, setApiKeys] = useState<ApiKeySummary[]>([]);
+  const [newKeyName, setNewKeyName] = useState('');
+  const [createdKey, setCreatedKey] = useState<string | null>(null);
+
+  function loadApiKeys() {
+    apiFetch<{ apiKeys: ApiKeySummary[] }>('/api-keys').then((res) => setApiKeys(res.apiKeys));
+  }
+
   useEffect(() => {
     apiFetch<{ profile: Profile }>('/profile').then((res) => {
       if (res.profile.heightCm !== null) setHeightCm(String(res.profile.heightCm));
@@ -30,7 +39,24 @@ export function ProfilePage() {
       if (res.profile.sex !== null) setSex(res.profile.sex);
       if (res.profile.activityLevel !== null) setActivityLevel(res.profile.activityLevel);
     });
+    loadApiKeys();
   }, []);
+
+  async function createApiKey() {
+    if (!newKeyName.trim()) return;
+    const res = await apiFetch<{ key: string }>('/api-keys', {
+      method: 'POST',
+      body: JSON.stringify({ name: newKeyName.trim() }),
+    });
+    setCreatedKey(res.key);
+    setNewKeyName('');
+    loadApiKeys();
+  }
+
+  async function revokeApiKey(id: string) {
+    await apiFetch(`/api-keys/${id}`, { method: 'DELETE' });
+    loadApiKeys();
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -115,6 +141,63 @@ export function ProfilePage() {
         </button>
         {saved && <p className="text-center text-sm text-emerald-400">Tallennettu!</p>}
       </form>
+
+      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-white">
+        <span>🔑</span> API-avaimet
+      </h2>
+      <p className="mb-3 text-sm text-slate-400">
+        API-avainta käytetään esim. Apple Health -askelsynkkaukseen iOS Shortcuts -automaatiosta.
+      </p>
+
+      {createdKey && (
+        <div className="mb-3 rounded-xl border border-emerald-500/40 bg-white/5 p-3">
+          <p className="mb-1 text-xs text-emerald-400">
+            Avain näytetään vain kerran — kopioi se nyt Shortcutsiin, sitä ei voi hakea uudelleen.
+          </p>
+          <code className="block break-all rounded-lg bg-black/30 px-2 py-1.5 text-xs text-white">{createdKey}</code>
+          <button
+            onClick={() => setCreatedKey(null)}
+            className="mt-2 text-xs text-slate-400 transition hover:text-slate-200"
+          >
+            Piilota
+          </button>
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        {apiKeys.map((key) => (
+          <div
+            key={key._id}
+            className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5"
+          >
+            <div>
+              <div className="text-sm font-medium text-white">{key.name}</div>
+              <div className="text-xs text-slate-500">
+                {key.keyPrefix}… · {key.lastUsedAt ? `käytetty ${formatDate(key.lastUsedAt)}` : 'ei käytetty'}
+              </div>
+            </div>
+            <button onClick={() => revokeApiKey(key._id)} className="text-sm text-red-400">
+              Poista
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-2 flex gap-2">
+        <input
+          type="text"
+          placeholder="Nimi, esim. Shortcuts"
+          value={newKeyName}
+          onChange={(e) => setNewKeyName(e.target.value)}
+          className={inputClass}
+        />
+        <button
+          onClick={createApiKey}
+          className="shrink-0 rounded-lg bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
+        >
+          Luo
+        </button>
+      </div>
     </Layout>
   );
 }
