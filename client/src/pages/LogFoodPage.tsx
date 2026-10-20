@@ -62,7 +62,9 @@ export function LogFoodPage() {
 
   return (
     <Layout>
-      <h1 className="mb-4 text-xl font-bold text-slate-900">Kirjaa ruoka</h1>
+      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-white">
+        <span>🍽️</span> Kirjaa ruoka
+      </h1>
 
       {!selected && (
         <>
@@ -71,17 +73,17 @@ export function LogFoodPage() {
             placeholder="Hae ruokaa..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="mb-2 w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none focus:border-emerald-500/60"
           />
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             {results.map((food) => (
               <button
                 key={food._id}
                 onClick={() => setSelected(food)}
-                className="block w-full rounded-lg border border-slate-200 px-3 py-2 text-left"
+                className="block w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left transition hover:border-white/20"
               >
-                <div className="font-medium">{food.name}</div>
-                <div className="text-xs text-slate-500">{Math.round(food.kcal)} kcal / 100g</div>
+                <div className="font-medium text-white">{food.name}</div>
+                <div className="text-xs text-slate-400">{Math.round(food.kcal)} kcal / 100g</div>
               </button>
             ))}
           </div>
@@ -89,43 +91,50 @@ export function LogFoodPage() {
       )}
 
       {selected && (
-        <div className="rounded-xl border border-slate-200 p-3">
-          <div className="mb-2 font-medium">{selected.name}</div>
-          <div className="mb-3 flex items-center gap-2">
+        <div className="rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
+          <div className="mb-2 font-medium text-white">{selected.name}</div>
+          <div className="mb-4 flex items-center gap-2">
             <input
               type="number"
               inputMode="decimal"
               value={grams}
               onChange={(e) => setGrams(Number(e.target.value))}
-              className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-center"
+              className="w-24 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
             />
-            <span className="text-slate-500">g</span>
-            <span className="ml-auto text-sm text-slate-500">
-              {Math.round((selected.kcal * grams) / 100)} kcal
-            </span>
+            <span className="text-slate-400">g</span>
+            <span className="ml-auto text-sm text-slate-400">{Math.round((selected.kcal * grams) / 100)} kcal</span>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => setSelected(null)} className="flex-1 rounded-lg border border-slate-300 py-2">
+            <button
+              onClick={() => setSelected(null)}
+              className="flex-1 rounded-xl border border-white/10 py-2 text-slate-300"
+            >
               Peruuta
             </button>
-            <button onClick={addEntry} className="flex-1 rounded-lg bg-emerald-600 py-2 font-medium text-white">
+            <button
+              onClick={addEntry}
+              className="flex-1 rounded-xl bg-emerald-500 py-2 font-medium text-slate-950 transition hover:bg-emerald-400"
+            >
               Lisää
             </button>
           </div>
         </div>
       )}
 
-      <h2 className="mb-2 mt-6 font-semibold text-slate-900">Tänään ({Math.round(totalKcal)} kcal)</h2>
-      <div className="space-y-1">
+      <h2 className="mb-2 mt-6 font-semibold text-white">Tänään ({Math.round(totalKcal)} kcal)</h2>
+      <div className="space-y-1.5">
         {todayEntries.map((entry) => (
-          <div key={entry._id} className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2">
+          <div
+            key={entry._id}
+            className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5"
+          >
             <div>
-              <div className="text-sm font-medium">{entry.name}</div>
-              <div className="text-xs text-slate-500">
+              <div className="text-sm font-medium text-white">{entry.name}</div>
+              <div className="text-xs text-slate-400">
                 {entry.quantityGrams} g · {Math.round((entry.per100g.kcal * entry.quantityGrams) / 100)} kcal
               </div>
             </div>
-            <button onClick={() => removeEntry(entry._id)} className="text-sm text-red-500">
+            <button onClick={() => removeEntry(entry._id)} className="text-sm text-red-400">
               Poista
             </button>
           </div>

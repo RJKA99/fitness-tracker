@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { WorkoutModel } from '../models/Workout.js';
+import { WorkoutModel, WORKOUT_STATUSES } from '../models/Workout.js';
 
 export const workoutsRouter = Router();
 workoutsRouter.use(requireAuth);
@@ -19,12 +19,37 @@ workoutsRouter.get('/', async (req, res) => {
 });
 
 workoutsRouter.post('/', async (req, res) => {
-  const { date, entries } = req.body ?? {};
+  const { date, entries, status } = req.body ?? {};
   if (!date || !Array.isArray(entries)) {
     return res.status(400).json({ error: 'date and entries are required' });
   }
-  const workout = await WorkoutModel.create({ userId: req.userId, date: new Date(date), entries });
+  if (status !== undefined && !WORKOUT_STATUSES.includes(status)) {
+    return res.status(400).json({ error: 'invalid status' });
+  }
+  const workout = await WorkoutModel.create({
+    userId: req.userId,
+    date: new Date(date),
+    entries,
+    ...(status ? { status } : {}),
+  });
   res.status(201).json({ workout });
+});
+
+workoutsRouter.patch('/:id', async (req, res) => {
+  const { entries, status } = req.body ?? {};
+  if (entries !== undefined && !Array.isArray(entries)) {
+    return res.status(400).json({ error: 'entries must be an array' });
+  }
+  if (status !== undefined && !WORKOUT_STATUSES.includes(status)) {
+    return res.status(400).json({ error: 'invalid status' });
+  }
+  const workout = await WorkoutModel.findOneAndUpdate(
+    { _id: req.params.id, userId: req.userId },
+    { ...(entries !== undefined ? { entries } : {}), ...(status !== undefined ? { status } : {}) },
+    { new: true }
+  );
+  if (!workout) return res.status(404).json({ error: 'Workout not found' });
+  res.json({ workout });
 });
 
 workoutsRouter.delete('/:id', async (req, res) => {

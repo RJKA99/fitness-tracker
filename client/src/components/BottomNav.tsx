@@ -1,30 +1,35 @@
 import { NavLink } from 'react-router-dom';
 
 const links = [
-  { to: '/', label: 'Tänään' },
-  { to: '/treeni', label: 'Treeni' },
-  { to: '/ruoka', label: 'Ruoka' },
-  { to: '/mittaukset', label: 'Mittaukset' },
-  { to: '/historia', label: 'Historia' },
+  { to: '/', label: 'Tänään', icon: '🏠' },
+  { to: '/treeni', label: 'Treeni', icon: '🏋️' },
+  { to: '/ruoka', label: 'Ruoka', icon: '🍽️' },
+  { to: '/kalenteri', label: 'Kalenteri', icon: '📅' },
 ];
 
 export function BottomNav() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white/95 backdrop-blur">
-      {links.map((link) => (
-        <NavLink
-          key={link.to}
-          to={link.to}
-          className={({ isActive }) =>
-            `flex-1 py-2.5 text-center text-xs font-medium ${
-              isActive ? 'text-emerald-600' : 'text-slate-500'
-            }`
-          }
-          end={link.to === '/'}
-        >
-          {link.label}
-        </NavLink>
-      ))}
+    <nav
+      className="fixed inset-x-0 z-10 flex justify-center px-4"
+      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
+    >
+      <div className="flex w-full max-w-sm gap-1 rounded-2xl border border-white/10 bg-slate-900/90 p-1.5 shadow-2xl backdrop-blur">
+        {links.map((link) => (
+          <NavLink
+            key={link.to}
+            to={link.to}
+            end={link.to === '/'}
+            className={({ isActive }) =>
+              `flex flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-medium transition ${
+                isActive ? 'bg-emerald-500/15 text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              }`
+            }
+          >
+            <span className="text-base leading-none">{link.icon}</span>
+            {link.label}
+          </NavLink>
+        ))}
+      </div>
     </nav>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
+import { EditableStatCard } from '../components/EditableStatCard';
 import { todayIso } from '../utils/dates';
 import type { FoodEntry, StepEntry, WeightEntry, Workout } from '../types';
 
@@ -12,18 +13,24 @@ export function TodayPage() {
   const [steps, setSteps] = useState<StepEntry | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
 
-  useEffect(() => {
-    const today = todayIso();
-    apiFetch<{ foodEntries: FoodEntry[] }>(`/food-entries?from=${today}&to=${today}`).then((res) =>
-      setFoodEntries(res.foodEntries)
-    );
+  const today = todayIso();
+
+  function loadMeasurements() {
     apiFetch<{ weightEntries: WeightEntry[] }>(`/weight-entries?from=${today}&to=${today}`).then((res) =>
       setWeight(res.weightEntries[0] ?? null)
     );
     apiFetch<{ stepEntries: StepEntry[] }>(`/step-entries?from=${today}&to=${today}`).then((res) =>
       setSteps(res.stepEntries[0] ?? null)
     );
+  }
+
+  useEffect(() => {
+    apiFetch<{ foodEntries: FoodEntry[] }>(`/food-entries?from=${today}&to=${today}`).then((res) =>
+      setFoodEntries(res.foodEntries)
+    );
+    loadMeasurements();
     apiFetch<{ workouts: Workout[] }>(`/workouts?from=${today}&to=${today}`).then((res) => setWorkouts(res.workouts));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const totalKcal = foodEntries.reduce((sum, e) => sum + (e.per100g.kcal * e.quantityGrams) / 100, 0);
@@ -31,37 +38,62 @@ export function TodayPage() {
   const totalCarbs = foodEntries.reduce((sum, e) => sum + (e.per100g.carbsG * e.quantityGrams) / 100, 0);
   const totalFat = foodEntries.reduce((sum, e) => sum + (e.per100g.fatG * e.quantityGrams) / 100, 0);
 
+  const doneWorkouts = workouts.filter((w) => w.status !== 'planned');
+
   return (
     <Layout>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-900">Tänään</h1>
-        <button onClick={() => logout()} className="text-sm text-slate-400">
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-xl font-bold text-white">Tänään</h1>
+        <button onClick={() => logout()} className="text-sm text-slate-500 transition hover:text-slate-300">
           Kirjaudu ulos
         </button>
       </div>
 
-      <div className="mb-4 rounded-xl border border-slate-200 p-4">
-        <div className="text-3xl font-bold text-slate-900">{Math.round(totalKcal)} kcal</div>
-        <div className="mt-1 text-sm text-slate-500">
+      <div className="mb-4 rounded-2xl border border-white/10 bg-white/5 p-5">
+        <div className="flex items-baseline gap-2">
+          <span className="text-4xl font-bold text-white">{Math.round(totalKcal)}</span>
+          <span className="text-sm text-slate-400">kcal 🔥</span>
+        </div>
+        <div className="mt-1 text-sm text-slate-400">
           P {Math.round(totalProtein)}g · H {Math.round(totalCarbs)}g · R {Math.round(totalFat)}g
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-slate-200 p-4">
-          <div className="text-xs text-slate-500">Paino</div>
-          <div className="text-lg font-semibold">{weight ? `${weight.weightKg} kg` : '—'}</div>
-        </div>
-        <div className="rounded-xl border border-slate-200 p-4">
-          <div className="text-xs text-slate-500">Askeleet</div>
-          <div className="text-lg font-semibold">{steps ? steps.steps.toLocaleString('fi-FI') : '—'}</div>
-        </div>
+        <EditableStatCard
+          icon="⚖️"
+          label="Paino"
+          value={weight?.weightKg ?? null}
+          unit="kg"
+          placeholder="kg"
+          onSave={async (value) => {
+            await apiFetch('/weight-entries', {
+              method: 'PUT',
+              body: JSON.stringify({ date: today, weightKg: value }),
+            });
+            loadMeasurements();
+          }}
+        />
+        <EditableStatCard
+          icon="👟"
+          label="Askeleet"
+          value={steps?.steps ?? null}
+          unit=""
+          placeholder="askeleet"
+          onSave={async (value) => {
+            await apiFetch('/step-entries', {
+              method: 'PUT',
+              body: JSON.stringify({ date: today, steps: value }),
+            });
+            loadMeasurements();
+          }}
+        />
       </div>
 
-      <div className="mt-3 rounded-xl border border-slate-200 p-4">
-        <div className="text-xs text-slate-500">Treeni tänään</div>
-        <div className="text-lg font-semibold">
-          {workouts.length > 0 ? `${workouts.length} treeni(ä) kirjattu` : 'Ei treeniä'}
+      <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="text-xs text-slate-400">🏋️ Treeni tänään</div>
+        <div className="text-lg font-semibold text-white">
+          {doneWorkouts.length > 0 ? `${doneWorkouts.length} treeni(ä) kirjattu` : 'Ei treeniä'}
         </div>
       </div>
     </Layout>

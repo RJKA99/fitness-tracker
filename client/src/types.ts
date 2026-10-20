@@ -20,10 +20,13 @@ export interface WorkoutEntry {
   sets: WorkoutSet[];
 }
 
+export type WorkoutStatus = 'planned' | 'done';
+
 export interface Workout {
   _id: string;
   date: string;
   entries: WorkoutEntry[];
+  status: WorkoutStatus;
 }
 
 export interface Food {

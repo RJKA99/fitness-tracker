@@ -5,8 +5,7 @@ import { LoginPage } from './pages/LoginPage';
 import { TodayPage } from './pages/TodayPage';
 import { LogWorkoutPage } from './pages/LogWorkoutPage';
 import { LogFoodPage } from './pages/LogFoodPage';
-import { MeasurementsPage } from './pages/MeasurementsPage';
-import { HistoryPage } from './pages/HistoryPage';
+import { CalendarPage } from './pages/CalendarPage';
 
 export function App() {
   return (
@@ -17,8 +16,7 @@ export function App() {
           <Route path="/" element={<TodayPage />} />
           <Route path="/treeni" element={<LogWorkoutPage />} />
           <Route path="/ruoka" element={<LogFoodPage />} />
-          <Route path="/mittaukset" element={<MeasurementsPage />} />
-          <Route path="/historia" element={<HistoryPage />} />
+          <Route path="/kalenteri" element={<CalendarPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -16,11 +16,15 @@ const entrySchema = new Schema(
   { _id: false }
 );
 
+export const WORKOUT_STATUSES = ['planned', 'done'] as const;
+export type WorkoutStatus = (typeof WORKOUT_STATUSES)[number];
+
 const workoutSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     date: { type: Date, required: true, index: true },
     entries: { type: [entrySchema], default: [] },
+    status: { type: String, enum: WORKOUT_STATUSES, default: 'done' },
   },
   { timestamps: true }
 );
