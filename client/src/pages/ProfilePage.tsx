@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../api/client';
 import { Layout } from '../components/Layout';
 import { formatDate } from '../utils/dates';
+import { HealthSyncGuide } from '../components/HealthSyncGuide';
 import type { ActivityLevel, ApiKeySummary, Profile, Sex } from '../types';
 
 const ACTIVITY_LEVELS: { value: ActivityLevel; label: string }[] = [
@@ -198,6 +199,8 @@ export function ProfilePage() {
           Luo
         </button>
       </div>
+
+      <HealthSyncGuide />
     </Layout>
   );
 }
