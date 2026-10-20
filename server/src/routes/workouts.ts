@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { WorkoutModel, WORKOUT_STATUSES } from '../models/Workout.js';
-import { isValidDateString } from '../utils/dates.js';
+import { isValidDateString, startOfDay } from '../utils/dates.js';
 
 export const workoutsRouter = Router();
 workoutsRouter.use(requireAuth);
@@ -22,8 +22,24 @@ workoutsRouter.get('/', async (req, res) => {
   res.json({ workouts });
 });
 
+// Must come before GET /:id so "next" isn't captured as an :id param.
+workoutsRouter.get('/next', async (req, res) => {
+  const workout = await WorkoutModel.findOne({
+    userId: req.userId,
+    status: 'planned',
+    date: { $gte: startOfDay(new Date()) },
+  }).sort({ date: 1 });
+  res.json({ workout: workout ?? null });
+});
+
+workoutsRouter.get('/:id', async (req, res) => {
+  const workout = await WorkoutModel.findOne({ _id: req.params.id, userId: req.userId });
+  if (!workout) return res.status(404).json({ error: 'Workout not found' });
+  res.json({ workout });
+});
+
 workoutsRouter.post('/', async (req, res) => {
-  const { date, entries, status } = req.body ?? {};
+  const { date, name, entries, status } = req.body ?? {};
   if (!isValidDateString(date) || !Array.isArray(entries)) {
     return res.status(400).json({ error: 'date (valid date string) and entries are required' });
   }
@@ -33,6 +49,7 @@ workoutsRouter.post('/', async (req, res) => {
   const workout = await WorkoutModel.create({
     userId: req.userId,
     date: new Date(date),
+    name: typeof name === 'string' ? name.trim() : undefined,
     entries,
     ...(status ? { status } : {}),
   });
@@ -40,7 +57,7 @@ workoutsRouter.post('/', async (req, res) => {
 });
 
 workoutsRouter.patch('/:id', async (req, res) => {
-  const { entries, status } = req.body ?? {};
+  const { name, entries, status } = req.body ?? {};
   if (entries !== undefined && !Array.isArray(entries)) {
     return res.status(400).json({ error: 'entries must be an array' });
   }
@@ -49,7 +66,11 @@ workoutsRouter.patch('/:id', async (req, res) => {
   }
   const workout = await WorkoutModel.findOneAndUpdate(
     { _id: req.params.id, userId: req.userId },
-    { ...(entries !== undefined ? { entries } : {}), ...(status !== undefined ? { status } : {}) },
+    {
+      ...(typeof name === 'string' ? { name: name.trim() } : {}),
+      ...(entries !== undefined ? { entries } : {}),
+      ...(status !== undefined ? { status } : {}),
+    },
     { new: true }
   );
   if (!workout) return res.status(404).json({ error: 'Workout not found' });

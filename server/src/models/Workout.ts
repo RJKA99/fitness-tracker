@@ -23,6 +23,7 @@ const workoutSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     date: { type: Date, required: true, index: true },
+    name: { type: String, trim: true },
     entries: { type: [entrySchema], default: [] },
     status: { type: String, enum: WORKOUT_STATUSES, default: 'done' },
   },

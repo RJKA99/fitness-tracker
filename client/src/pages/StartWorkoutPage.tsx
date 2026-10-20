@@ -1,0 +1,52 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { apiFetch } from '../api/client';
+import { Layout } from '../components/Layout';
+import { WorkoutForm } from '../components/WorkoutForm';
+import { formatDate } from '../utils/dates';
+import type { Exercise, Workout, WorkoutEntry } from '../types';
+
+export function StartWorkoutPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [workout, setWorkout] = useState<Workout | null>(null);
+  const [exercises, setExercises] = useState<Exercise[]>([]);
+
+  useEffect(() => {
+    apiFetch<{ workout: Workout }>(`/workouts/${id}`).then((res) => setWorkout(res.workout));
+    apiFetch<{ exercises: Exercise[] }>('/exercises').then((res) => setExercises(res.exercises));
+  }, [id]);
+
+  async function finish(entries: WorkoutEntry[]) {
+    await apiFetch(`/workouts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ entries, status: 'done' }),
+    });
+    navigate('/', { replace: true });
+  }
+
+  if (!workout) {
+    return (
+      <Layout>
+        <p className="text-sm text-slate-400">Ladataan...</p>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout>
+      <h1 className="mb-1 flex items-center gap-2 text-xl font-bold text-white">
+        <span>🏋️</span> {workout.name || 'Treeni'}
+      </h1>
+      <p className="mb-4 text-sm text-slate-400">{formatDate(workout.date)}</p>
+
+      <WorkoutForm
+        exercises={exercises}
+        initialEntries={workout.entries}
+        onExerciseCreated={(ex) => setExercises((prev) => [...prev, ex].sort((a, b) => a.name.localeCompare(b.name)))}
+        onSave={finish}
+        saveLabel="Merkitse tehdyksi"
+      />
+    </Layout>
+  );
+}

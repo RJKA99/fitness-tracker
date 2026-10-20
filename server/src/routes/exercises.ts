@@ -18,3 +18,9 @@ exercisesRouter.post('/', async (req, res) => {
   const exercise = await ExerciseModel.create({ name: name.trim(), category, isCustom: true });
   res.status(201).json({ exercise });
 });
+
+exercisesRouter.delete('/:id', async (req, res) => {
+  const deleted = await ExerciseModel.findByIdAndDelete(req.params.id);
+  if (!deleted) return res.status(404).json({ error: 'Exercise not found' });
+  res.status(204).send();
+});

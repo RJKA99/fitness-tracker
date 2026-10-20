@@ -12,16 +12,24 @@ const CATEGORIES: { value: string; label: string }[] = [
 
 export function WorkoutForm({
   exercises,
+  initialEntries,
   onExerciseCreated,
   onSave,
   saveLabel,
 }: {
   exercises: Exercise[];
+  initialEntries?: WorkoutEntry[];
   onExerciseCreated: (exercise: Exercise) => void;
   onSave: (entries: WorkoutEntry[]) => Promise<void>;
   saveLabel: string;
 }) {
-  const [entries, setEntries] = useState<WorkoutEntry[]>([]);
+  const [entries, setEntries] = useState<WorkoutEntry[]>(
+    () =>
+      initialEntries?.map((entry) => ({
+        ...entry,
+        sets: entry.sets.length > 0 ? entry.sets : [{ weightKg: 0, reps: 0 }],
+      })) ?? []
+  );
   const [selectedExerciseId, setSelectedExerciseId] = useState(exercises[0]?._id ?? '');
   const [showNewExercise, setShowNewExercise] = useState(false);
   const [newExerciseName, setNewExerciseName] = useState('');

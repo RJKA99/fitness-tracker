@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { EditableStatCard } from '../components/EditableStatCard';
 import { StepsCard } from '../components/StepsCard';
-import { todayIso } from '../utils/dates';
+import { relativeDayLabel, todayIso } from '../utils/dates';
 import type { ApiKeySummary, FoodEntry, StepEntry, WeightEntry, Workout } from '../types';
 
 export function TodayPage() {
@@ -14,6 +14,7 @@ export function TodayPage() {
   const [weight, setWeight] = useState<WeightEntry | null>(null);
   const [steps, setSteps] = useState<StepEntry | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
+  const [nextWorkout, setNextWorkout] = useState<Workout | null>(null);
   const [healthConnected, setHealthConnected] = useState(false);
 
   const today = todayIso();
@@ -33,6 +34,7 @@ export function TodayPage() {
     );
     loadMeasurements();
     apiFetch<{ workouts: Workout[] }>(`/workouts?from=${today}&to=${today}`).then((res) => setWorkouts(res.workouts));
+    apiFetch<{ workout: Workout | null }>('/workouts/next').then((res) => setNextWorkout(res.workout));
     // An API key existing means the Apple Health Shortcuts sync has been set
     // up (see /profiili) — in that case steps shouldn't default to manual entry.
     apiFetch<{ apiKeys: ApiKeySummary[] }>('/api-keys').then((res) => setHealthConnected(res.apiKeys.length > 0));
@@ -104,6 +106,26 @@ export function TodayPage() {
           {doneWorkouts.length > 0 ? `${doneWorkouts.length} treeni(ä) kirjattu` : 'Ei treeniä'}
         </div>
       </div>
+
+      {nextWorkout ? (
+        <Link
+          to={`/treeni/${nextWorkout._id}`}
+          className="mt-3 block rounded-2xl border border-emerald-500/40 bg-white/5 p-4 transition hover:border-emerald-500/70"
+        >
+          <div className="text-xs text-slate-400">📅 Seuraava treeni</div>
+          <div className="text-lg font-semibold text-white">
+            {nextWorkout.name || 'Treeni'} — {relativeDayLabel(nextWorkout.date)}
+          </div>
+        </Link>
+      ) : (
+        <Link
+          to="/treeni"
+          className="mt-3 block rounded-2xl border border-white/10 bg-white/5 p-4 transition hover:border-white/20"
+        >
+          <div className="text-xs text-slate-400">📅 Seuraava treeni</div>
+          <div className="text-sm text-slate-300">Ei suunniteltuja treenejä — suunnittele uusi</div>
+        </Link>
+      )}
     </Layout>
   );
 }

@@ -162,6 +162,7 @@ export function CalendarPage() {
                   </button>
                 </div>
               </div>
+              {w.name && <p className="mb-0.5 font-medium text-white">{w.name}</p>}
               <p className="text-sm text-slate-300">{formatEntries(w.entries)}</p>
             </div>
           ))}

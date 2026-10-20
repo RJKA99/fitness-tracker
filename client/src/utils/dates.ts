@@ -21,6 +21,29 @@ export function monthLabel(year: number, month: number): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+const DAY_GENITIVES: Record<number, string> = {
+  2: 'kahden',
+  3: 'kolmen',
+  4: 'neljän',
+  5: 'viiden',
+  6: 'kuuden',
+  7: 'seitsemän',
+  8: 'kahdeksan',
+  9: 'yhdeksän',
+  10: 'kymmenen',
+};
+
+export function relativeDayLabel(iso: string): string {
+  const todayMs = new Date(todayIso()).getTime();
+  const targetMs = new Date(iso.slice(0, 10)).getTime();
+  const diffDays = Math.round((targetMs - todayMs) / 86400000);
+
+  if (diffDays === 0) return 'tänään';
+  if (diffDays === 1) return 'huomenna';
+  if (diffDays < 0) return formatDate(iso);
+  return DAY_GENITIVES[diffDays] ? `${DAY_GENITIVES[diffDays]} päivän kuluttua` : `${diffDays} päivän kuluttua`;
+}
+
 export function getMonthGrid(year: number, month: number): CalendarCell[] {
   const firstOfMonth = new Date(Date.UTC(year, month, 1));
   const firstWeekday = (firstOfMonth.getUTCDay() + 6) % 7; // Monday = 0
