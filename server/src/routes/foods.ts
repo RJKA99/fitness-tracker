@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Types } from 'mongoose';
 import { requireAuth } from '../middleware/auth.js';
 import { FoodModel } from '../models/Food.js';
 
@@ -6,6 +7,46 @@ export const foodsRouter = Router();
 foodsRouter.use(requireAuth);
 
 const OFF_USER_AGENT = 'fitness-tracker (personal use, https://fitness.robinkarlsson.fi)';
+
+foodsRouter.get('/favorites', async (_req, res) => {
+  const foods = await FoodModel.find({ isFavorite: true }).sort({ name: 1 });
+  res.json({ foods });
+});
+
+// Creates a food entirely by hand, for anything neither Fineli nor Open
+// Food Facts has.
+foodsRouter.post('/', async (req, res) => {
+  const { name, kcal, proteinG, carbsG, fatG } = req.body ?? {};
+  if (
+    typeof name !== 'string' ||
+    !name.trim() ||
+    [kcal, proteinG, carbsG, fatG].some((n) => typeof n !== 'number')
+  ) {
+    return res.status(400).json({ error: 'name, kcal, proteinG, carbsG and fatG are required' });
+  }
+  const _id = new Types.ObjectId();
+  const food = await FoodModel.create({
+    _id,
+    source: 'manual',
+    sourceId: _id.toString(),
+    name: name.trim(),
+    kcal,
+    proteinG,
+    carbsG,
+    fatG,
+  });
+  res.status(201).json({ food });
+});
+
+foodsRouter.patch('/:id', async (req, res) => {
+  const { isFavorite } = req.body ?? {};
+  if (typeof isFavorite !== 'boolean') {
+    return res.status(400).json({ error: 'isFavorite (boolean) is required' });
+  }
+  const food = await FoodModel.findByIdAndUpdate(req.params.id, { isFavorite }, { new: true });
+  if (!food) return res.status(404).json({ error: 'Food not found' });
+  res.json({ food });
+});
 
 // Searches the locally-imported Fineli dataset plus any Open Food Facts
 // products looked up by barcode before (see /barcode/:code below).

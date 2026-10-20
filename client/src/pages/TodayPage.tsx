@@ -4,8 +4,9 @@ import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { EditableStatCard } from '../components/EditableStatCard';
+import { StepsCard } from '../components/StepsCard';
 import { todayIso } from '../utils/dates';
-import type { FoodEntry, StepEntry, WeightEntry, Workout } from '../types';
+import type { ApiKeySummary, FoodEntry, StepEntry, WeightEntry, Workout } from '../types';
 
 export function TodayPage() {
   const { logout } = useAuth();
@@ -13,6 +14,7 @@ export function TodayPage() {
   const [weight, setWeight] = useState<WeightEntry | null>(null);
   const [steps, setSteps] = useState<StepEntry | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
+  const [healthConnected, setHealthConnected] = useState(false);
 
   const today = todayIso();
 
@@ -31,6 +33,9 @@ export function TodayPage() {
     );
     loadMeasurements();
     apiFetch<{ workouts: Workout[] }>(`/workouts?from=${today}&to=${today}`).then((res) => setWorkouts(res.workouts));
+    // An API key existing means the Apple Health Shortcuts sync has been set
+    // up (see /profiili) — in that case steps shouldn't default to manual entry.
+    apiFetch<{ apiKeys: ApiKeySummary[] }>('/api-keys').then((res) => setHealthConnected(res.apiKeys.length > 0));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -80,12 +85,9 @@ export function TodayPage() {
             loadMeasurements();
           }}
         />
-        <EditableStatCard
-          icon="👟"
-          label="Askeleet"
-          value={steps?.steps ?? null}
-          unit=""
-          placeholder="askeleet"
+        <StepsCard
+          steps={steps?.steps ?? null}
+          healthConnected={healthConnected}
           onSave={async (value) => {
             await apiFetch('/step-entries', {
               method: 'PUT',

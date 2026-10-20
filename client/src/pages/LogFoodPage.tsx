@@ -8,14 +8,29 @@ import type { Food, FoodEntry } from '../types';
 // loading when the user actually opens the scanner, not on every page load.
 const BarcodeScanner = lazy(() => import('../components/BarcodeScanner').then((m) => ({ default: m.BarcodeScanner })));
 
+const inputClass =
+  'w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white placeholder-slate-500 outline-none focus:border-emerald-500/60';
+
 export function LogFoodPage() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Food[]>([]);
+  const [favorites, setFavorites] = useState<Food[]>([]);
   const [selected, setSelected] = useState<Food | null>(null);
   const [grams, setGrams] = useState(100);
   const [todayEntries, setTodayEntries] = useState<FoodEntry[]>([]);
+
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
+
+  const [manualBarcode, setManualBarcode] = useState<string | null>(null);
+  const [manualFoodForm, setManualFoodForm] = useState(false);
+  const [manualName, setManualName] = useState('');
+  const [manualKcal, setManualKcal] = useState('');
+  const [manualProtein, setManualProtein] = useState('');
+  const [manualCarbs, setManualCarbs] = useState('');
+  const [manualFat, setManualFat] = useState('');
+
+  const idle = !selected && !scanning && manualBarcode === null && !manualFoodForm;
 
   async function loadToday() {
     const today = todayIso();
@@ -23,8 +38,13 @@ export function LogFoodPage() {
     setTodayEntries(res.foodEntries);
   }
 
+  function loadFavorites() {
+    apiFetch<{ foods: Food[] }>('/foods/favorites').then((res) => setFavorites(res.foods));
+  }
+
   useEffect(() => {
     loadToday();
+    loadFavorites();
   }, []);
 
   useEffect(() => {
@@ -40,15 +60,49 @@ export function LogFoodPage() {
     return () => clearTimeout(handle);
   }, [query]);
 
-  async function handleBarcodeDetected(code: string) {
-    setScanning(false);
+  async function lookupBarcode(code: string) {
     setScanError(null);
     try {
       const res = await apiFetch<{ food: Food }>(`/foods/barcode/${code}`);
       setSelected(res.food);
+      setManualBarcode(null);
     } catch (err) {
       setScanError(err instanceof ApiError && err.status === 404 ? 'Tuotetta ei löytynyt viivakoodilla' : 'Haku epäonnistui');
     }
+  }
+
+  async function handleBarcodeDetected(code: string) {
+    setScanning(false);
+    await lookupBarcode(code);
+  }
+
+  async function createManualFood() {
+    const kcal = Number(manualKcal);
+    const proteinG = Number(manualProtein);
+    const carbsG = Number(manualCarbs);
+    const fatG = Number(manualFat);
+    if (!manualName.trim()) return;
+    const res = await apiFetch<{ food: Food }>('/foods', {
+      method: 'POST',
+      body: JSON.stringify({ name: manualName.trim(), kcal, proteinG, carbsG, fatG }),
+    });
+    setSelected(res.food);
+    setManualFoodForm(false);
+    setManualName('');
+    setManualKcal('');
+    setManualProtein('');
+    setManualCarbs('');
+    setManualFat('');
+  }
+
+  async function toggleFavorite() {
+    if (!selected) return;
+    const res = await apiFetch<{ food: Food }>(`/foods/${selected._id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isFavorite: !selected.isFavorite }),
+    });
+    setSelected(res.food);
+    loadFavorites();
   }
 
   async function addEntry() {
@@ -90,7 +144,99 @@ export function LogFoodPage() {
         </Suspense>
       )}
 
-      {!selected && !scanning && (
+      {manualBarcode !== null && (
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
+          <label className="mb-1 block text-xs font-medium text-slate-400">EAN-koodi</label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              inputMode="numeric"
+              autoFocus
+              value={manualBarcode}
+              onChange={(e) => setManualBarcode(e.target.value)}
+              className={inputClass}
+            />
+            <button
+              onClick={() => lookupBarcode(manualBarcode.trim())}
+              className="shrink-0 rounded-lg bg-emerald-500 px-4 text-sm font-medium text-slate-950"
+            >
+              Hae
+            </button>
+          </div>
+          {scanError && <p className="mt-2 text-sm text-red-400">{scanError}</p>}
+          <button
+            onClick={() => {
+              setManualBarcode(null);
+              setScanError(null);
+            }}
+            className="mt-2 w-full rounded-lg border border-white/10 py-1.5 text-sm text-slate-300"
+          >
+            Peruuta
+          </button>
+        </div>
+      )}
+
+      {manualFoodForm && (
+        <div className="space-y-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+          <input
+            type="text"
+            placeholder="Nimi"
+            value={manualName}
+            onChange={(e) => setManualName(e.target.value)}
+            className={inputClass}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder="kcal / 100g"
+              value={manualKcal}
+              onChange={(e) => setManualKcal(e.target.value)}
+              className={inputClass}
+            />
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder="proteiini g"
+              value={manualProtein}
+              onChange={(e) => setManualProtein(e.target.value)}
+              className={inputClass}
+            />
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder="hiilihydraatti g"
+              value={manualCarbs}
+              onChange={(e) => setManualCarbs(e.target.value)}
+              className={inputClass}
+            />
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder="rasva g"
+              value={manualFat}
+              onChange={(e) => setManualFat(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setManualFoodForm(false)}
+              className="flex-1 rounded-lg border border-white/10 py-2 text-sm text-slate-300"
+            >
+              Peruuta
+            </button>
+            <button
+              onClick={createManualFood}
+              className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-medium text-slate-950"
+            >
+              Lisää
+            </button>
+          </div>
+        </div>
+      )}
+
+      {idle && (
         <>
           <div className="mb-2 flex gap-2">
             <input
@@ -110,7 +256,34 @@ export function LogFoodPage() {
               📷
             </button>
           </div>
+          <div className="mb-3 flex gap-4 text-xs">
+            <button onClick={() => setManualBarcode('')} className="text-emerald-400">
+              Syötä EAN käsin
+            </button>
+            <button onClick={() => setManualFoodForm(true)} className="text-emerald-400">
+              + Lisää ruoka-aine käsin
+            </button>
+          </div>
           {scanError && <p className="mb-2 text-sm text-red-400">{scanError}</p>}
+
+          {query.trim() === '' && favorites.length > 0 && (
+            <>
+              <h2 className="mb-1.5 text-sm font-medium text-slate-300">⭐ Pikavalinnat</h2>
+              <div className="mb-3 space-y-1.5">
+                {favorites.map((food) => (
+                  <button
+                    key={food._id}
+                    onClick={() => setSelected(food)}
+                    className="block w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left transition hover:border-white/20"
+                  >
+                    <div className="font-medium text-white">{food.name}</div>
+                    <div className="text-xs text-slate-400">{Math.round(food.kcal)} kcal / 100g</div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
           <div className="space-y-1.5">
             {results.map((food) => (
               <button
@@ -128,7 +301,12 @@ export function LogFoodPage() {
 
       {selected && (
         <div className="rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
-          <div className="mb-2 font-medium text-white">{selected.name}</div>
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-medium text-white">{selected.name}</span>
+            <button onClick={toggleFavorite} className="text-lg">
+              {selected.isFavorite ? '⭐' : '☆'}
+            </button>
+          </div>
           <div className="mb-4 flex items-center gap-2">
             <input
               type="number"

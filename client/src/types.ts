@@ -56,13 +56,14 @@ export interface Workout {
   status: WorkoutStatus;
 }
 
-export type FoodSource = 'fineli' | 'openfoodfacts';
+export type FoodSource = 'fineli' | 'openfoodfacts' | 'manual';
 
 export interface Food {
   _id: string;
   source: FoodSource;
   sourceId: string;
   barcode?: string;
+  isFavorite?: boolean;
   name: string;
   kcal: number;
   proteinG: number;
