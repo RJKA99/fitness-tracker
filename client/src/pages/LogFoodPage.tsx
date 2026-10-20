@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '../api/client';
 import { Layout } from '../components/Layout';
 import { todayIso } from '../utils/dates';
-import type { Food, FoodEntry } from '../types';
+import type { Food, FoodEntry, MealTemplate, MealTemplateItem } from '../types';
 
 // Pulls in @zxing/browser's barcode-decoding bundle (~500kB) — only worth
 // loading when the user actually opens the scanner, not on every page load.
@@ -18,6 +18,14 @@ export function LogFoodPage() {
   const [selected, setSelected] = useState<Food | null>(null);
   const [grams, setGrams] = useState(100);
   const [todayEntries, setTodayEntries] = useState<FoodEntry[]>([]);
+
+  const [templates, setTemplates] = useState<MealTemplate[]>([]);
+  const [basket, setBasket] = useState<MealTemplateItem[]>([]);
+  const [appliedTemplateId, setAppliedTemplateId] = useState<string | null>(null);
+  const [mealName, setMealName] = useState('');
+  const [saveAsTemplate, setSaveAsTemplate] = useState(false);
+  const [savingBasket, setSavingBasket] = useState(false);
+  const [basketSaved, setBasketSaved] = useState(false);
 
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -42,9 +50,14 @@ export function LogFoodPage() {
     apiFetch<{ foods: Food[] }>('/foods/favorites').then((res) => setFavorites(res.foods));
   }
 
+  function loadTemplates() {
+    apiFetch<{ templates: MealTemplate[] }>('/meal-templates').then((res) => setTemplates(res.templates));
+  }
+
   useEffect(() => {
     loadToday();
     loadFavorites();
+    loadTemplates();
   }, []);
 
   useEffect(() => {
@@ -105,24 +118,80 @@ export function LogFoodPage() {
     loadFavorites();
   }
 
-  async function addEntry() {
+  function addToBasket() {
     if (!selected || grams <= 0) return;
-    await apiFetch('/food-entries', {
-      method: 'POST',
-      body: JSON.stringify({
-        date: todayIso(),
+    setBasket((prev) => [
+      ...prev,
+      {
         source: selected.source,
         sourceId: selected.sourceId,
         name: selected.name,
         quantityGrams: grams,
         per100g: { kcal: selected.kcal, proteinG: selected.proteinG, carbsG: selected.carbsG, fatG: selected.fatG },
-      }),
-    });
+      },
+    ]);
     setSelected(null);
     setQuery('');
     setResults([]);
     setGrams(100);
-    loadToday();
+  }
+
+  function removeFromBasket(idx: number) {
+    setBasket((prev) => prev.filter((_, i) => i !== idx));
+  }
+
+  function clearBasket() {
+    setBasket([]);
+    setMealName('');
+    setAppliedTemplateId(null);
+    setSaveAsTemplate(false);
+  }
+
+  function applyTemplate(template: MealTemplate) {
+    setBasket(template.items.map((item) => ({ ...item })));
+    setMealName(template.name);
+    setAppliedTemplateId(template._id);
+    setSaveAsTemplate(false);
+  }
+
+  async function saveBasket() {
+    if (basket.length === 0) return;
+    setSavingBasket(true);
+    try {
+      const name = mealName.trim();
+      let mealTemplateId = name ? appliedTemplateId ?? undefined : undefined;
+      if (saveAsTemplate && name) {
+        const res = await apiFetch<{ template: MealTemplate }>('/meal-templates', {
+          method: 'POST',
+          body: JSON.stringify({ name, items: basket }),
+        });
+        mealTemplateId = res.template._id;
+        loadTemplates();
+      }
+      await Promise.all(
+        basket.map((item) =>
+          apiFetch('/food-entries', {
+            method: 'POST',
+            body: JSON.stringify({
+              date: todayIso(),
+              source: item.source,
+              sourceId: item.sourceId,
+              name: item.name,
+              quantityGrams: item.quantityGrams,
+              per100g: item.per100g,
+              mealTemplateId,
+              mealName: name || undefined,
+            }),
+          })
+        )
+      );
+      clearBasket();
+      setBasketSaved(true);
+      setTimeout(() => setBasketSaved(false), 2000);
+      loadToday();
+    } finally {
+      setSavingBasket(false);
+    }
   }
 
   async function removeEntry(id: string) {
@@ -131,6 +200,23 @@ export function LogFoodPage() {
   }
 
   const totalKcal = todayEntries.reduce((sum, e) => sum + (e.per100g.kcal * e.quantityGrams) / 100, 0);
+  const basketKcal = basket.reduce((sum, i) => sum + (i.per100g.kcal * i.quantityGrams) / 100, 0);
+
+  const todayGroups: { label: string | null; entries: FoodEntry[] }[] = [];
+  const groupByName = new Map<string, { label: string | null; entries: FoodEntry[] }>();
+  for (const entry of todayEntries) {
+    if (entry.mealName) {
+      let group = groupByName.get(entry.mealName);
+      if (!group) {
+        group = { label: entry.mealName, entries: [] };
+        groupByName.set(entry.mealName, group);
+        todayGroups.push(group);
+      }
+      group.entries.push(entry);
+    } else {
+      todayGroups.push({ label: null, entries: [entry] });
+    }
+  }
 
   return (
     <Layout>
@@ -266,6 +352,23 @@ export function LogFoodPage() {
           </div>
           {scanError && <p className="mb-2 text-sm text-red-400">{scanError}</p>}
 
+          {query.trim() === '' && templates.length > 0 && (
+            <>
+              <h2 className="mb-1.5 text-sm font-medium text-slate-300">⭐ Annokset</h2>
+              <div className="mb-3 flex flex-wrap gap-2">
+                {templates.map((t) => (
+                  <button
+                    key={t._id}
+                    onClick={() => applyTemplate(t)}
+                    className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white transition hover:border-white/20"
+                  >
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
           {query.trim() === '' && favorites.length > 0 && (
             <>
               <h2 className="mb-1.5 text-sm font-medium text-slate-300">⭐ Pikavalinnat</h2>
@@ -326,33 +429,119 @@ export function LogFoodPage() {
               Peruuta
             </button>
             <button
-              onClick={addEntry}
+              onClick={addToBasket}
               className="flex-1 rounded-xl bg-emerald-500 py-2 font-medium text-slate-950 transition hover:bg-emerald-400"
             >
-              Lisää
+              Lisää annokseen
             </button>
           </div>
         </div>
       )}
 
+      {basket.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
+          <input
+            type="text"
+            placeholder="Annoksen nimi (esim. Aamupala)"
+            value={mealName}
+            onChange={(e) => setMealName(e.target.value)}
+            className={`mb-3 ${inputClass}`}
+          />
+          <div className="mb-3 space-y-1.5">
+            {basket.map((item, idx) => (
+              <div
+                key={idx}
+                className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2"
+              >
+                <div>
+                  <div className="text-sm font-medium text-white">{item.name}</div>
+                  <div className="text-xs text-slate-400">
+                    {item.quantityGrams} g · {Math.round((item.per100g.kcal * item.quantityGrams) / 100)} kcal
+                  </div>
+                </div>
+                <button onClick={() => removeFromBasket(idx)} className="text-sm text-red-400">
+                  Poista
+                </button>
+              </div>
+            ))}
+          </div>
+          <label
+            className={`mb-3 flex items-center gap-2 text-sm ${mealName.trim() ? 'text-slate-300' : 'text-slate-500'}`}
+          >
+            <input
+              type="checkbox"
+              checked={saveAsTemplate}
+              disabled={!mealName.trim()}
+              onChange={(e) => setSaveAsTemplate(e.target.checked)}
+              className="h-4 w-4 rounded border-white/10 bg-white/5"
+            />
+            Tallenna myös pikavalinnaksi
+          </label>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-slate-400">{Math.round(basketKcal)} kcal yhteensä</span>
+            <div className="ml-auto flex gap-2">
+              <button onClick={clearBasket} className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300">
+                Tyhjennä
+              </button>
+              <button
+                onClick={saveBasket}
+                disabled={savingBasket}
+                className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              >
+                {savingBasket ? '...' : 'Tallenna annoksena'}
+              </button>
+            </div>
+          </div>
+          {basketSaved && <p className="mt-2 text-center text-sm text-emerald-400">Tallennettu!</p>}
+        </div>
+      )}
+
       <h2 className="mb-2 mt-6 font-semibold text-white">Tänään ({Math.round(totalKcal)} kcal)</h2>
       <div className="space-y-1.5">
-        {todayEntries.map((entry) => (
-          <div
-            key={entry._id}
-            className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5"
-          >
-            <div>
-              <div className="text-sm font-medium text-white">{entry.name}</div>
-              <div className="text-xs text-slate-400">
-                {entry.quantityGrams} g · {Math.round((entry.per100g.kcal * entry.quantityGrams) / 100)} kcal
+        {todayGroups.map((group, groupIdx) =>
+          group.label ? (
+            <div key={`g-${groupIdx}`} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-sm font-medium text-emerald-400">{group.label}</span>
+                <span className="text-xs text-slate-400">
+                  {Math.round(
+                    group.entries.reduce((sum, e) => sum + (e.per100g.kcal * e.quantityGrams) / 100, 0)
+                  )}{' '}
+                  kcal
+                </span>
+              </div>
+              <div className="space-y-1">
+                {group.entries.map((entry) => (
+                  <div key={entry._id} className="flex items-center justify-between pl-1">
+                    <div className="text-sm text-slate-200">
+                      {entry.name} <span className="text-xs text-slate-500">({entry.quantityGrams} g)</span>
+                    </div>
+                    <button onClick={() => removeEntry(entry._id)} className="text-sm text-red-400">
+                      Poista
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
-            <button onClick={() => removeEntry(entry._id)} className="text-sm text-red-400">
-              Poista
-            </button>
-          </div>
-        ))}
+          ) : (
+            group.entries.map((entry) => (
+              <div
+                key={entry._id}
+                className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5"
+              >
+                <div>
+                  <div className="text-sm font-medium text-white">{entry.name}</div>
+                  <div className="text-xs text-slate-400">
+                    {entry.quantityGrams} g · {Math.round((entry.per100g.kcal * entry.quantityGrams) / 100)} kcal
+                  </div>
+                </div>
+                <button onClick={() => removeEntry(entry._id)} className="text-sm text-red-400">
+                  Poista
+                </button>
+              </div>
+            ))
+          )
+        )}
       </div>
     </Layout>
   );

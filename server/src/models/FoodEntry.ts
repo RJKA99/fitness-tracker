@@ -11,6 +11,8 @@ const foodEntrySchema = new Schema(
     sourceId: { type: String, required: true },
     name: { type: String, required: true, trim: true },
     quantityGrams: { type: Number, required: true, min: 0 },
+    mealTemplateId: { type: Schema.Types.ObjectId, ref: 'MealTemplate' },
+    mealName: { type: String, trim: true },
     per100g: {
       kcal: { type: Number, required: true },
       proteinG: { type: Number, required: true },

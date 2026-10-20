@@ -23,7 +23,7 @@ foodEntriesRouter.get('/', async (req, res) => {
 });
 
 foodEntriesRouter.post('/', async (req, res) => {
-  const { date, source, sourceId, name, quantityGrams, per100g } = req.body ?? {};
+  const { date, source, sourceId, name, quantityGrams, per100g, mealTemplateId, mealName } = req.body ?? {};
   if (!isValidDateString(date) || !sourceId || !name || typeof quantityGrams !== 'number' || !per100g) {
     return res.status(400).json({ error: 'date (valid date string), sourceId, name, quantityGrams and per100g are required' });
   }
@@ -34,6 +34,8 @@ foodEntriesRouter.post('/', async (req, res) => {
     sourceId,
     name,
     quantityGrams,
+    mealTemplateId: mealTemplateId || undefined,
+    mealName: mealName || undefined,
     per100g,
   });
   res.status(201).json({ foodEntry });

@@ -47,6 +47,8 @@ export function TodayPage() {
   const totalFat = foodEntries.reduce((sum, e) => sum + (e.per100g.fatG * e.quantityGrams) / 100, 0);
 
   const doneWorkouts = workouts.filter((w) => w.status !== 'planned');
+  const plannedTodayWorkout = workouts.find((w) => w.status === 'planned') ?? null;
+  const nextWorkoutIsToday = nextWorkout?.date.slice(0, 10) === today;
 
   return (
     <Layout>
@@ -100,14 +102,26 @@ export function TodayPage() {
         />
       </div>
 
-      <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-4">
-        <div className="text-xs text-slate-400">🏋️ Treeni tänään</div>
-        <div className="text-lg font-semibold text-white">
-          {doneWorkouts.length > 0 ? `${doneWorkouts.length} treeni(ä) kirjattu` : 'Ei treeniä'}
+      {plannedTodayWorkout && doneWorkouts.length === 0 ? (
+        <Link
+          to={`/treeni/${plannedTodayWorkout._id}`}
+          className="mt-3 block rounded-2xl border border-emerald-500/40 bg-white/5 p-4 transition hover:border-emerald-500/70"
+        >
+          <div className="text-xs text-slate-400">🏋️ Treeni tänään</div>
+          <div className="text-lg font-semibold text-white">
+            {plannedTodayWorkout.name || 'Treeni'} suunniteltu — ei vielä kirjattu
+          </div>
+        </Link>
+      ) : (
+        <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+          <div className="text-xs text-slate-400">🏋️ Treeni tänään</div>
+          <div className="text-lg font-semibold text-white">
+            {doneWorkouts.length > 0 ? `${doneWorkouts.length} treeni(ä) kirjattu` : 'Ei treeniä'}
+          </div>
         </div>
-      </div>
+      )}
 
-      {nextWorkout ? (
+      {nextWorkout && !nextWorkoutIsToday ? (
         <Link
           to={`/treeni/${nextWorkout._id}`}
           className="mt-3 block rounded-2xl border border-emerald-500/40 bg-white/5 p-4 transition hover:border-emerald-500/70"
@@ -117,7 +131,7 @@ export function TodayPage() {
             {nextWorkout.name || 'Treeni'} — {relativeDayLabel(nextWorkout.date)}
           </div>
         </Link>
-      ) : (
+      ) : !nextWorkout ? (
         <Link
           to="/treeni"
           className="mt-3 block rounded-2xl border border-white/10 bg-white/5 p-4 transition hover:border-white/20"
@@ -125,7 +139,7 @@ export function TodayPage() {
           <div className="text-xs text-slate-400">📅 Seuraava treeni</div>
           <div className="text-sm text-slate-300">Ei suunniteltuja treenejä — suunnittele uusi</div>
         </Link>
-      )}
+      ) : null}
     </Layout>
   );
 }

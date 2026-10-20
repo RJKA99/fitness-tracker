@@ -70,6 +70,7 @@ export function PlanWorkoutPage() {
     });
     setExercises((prev) => [...prev, res.exercise].sort((a, b) => a.name.localeCompare(b.name)));
     setPickExerciseId(res.exercise._id);
+    setSelectedIds((prev) => [...prev, res.exercise._id]);
     setNewExerciseName('');
     setShowNewExercise(false);
   }
@@ -154,7 +155,7 @@ export function PlanWorkoutPage() {
         <select
           value={pickExerciseId}
           onChange={(e) => setPickExerciseId(e.target.value)}
-          className="flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-emerald-500/60"
+          className="min-w-0 flex-1 truncate rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-emerald-500/60"
         >
           {exercises.map((ex) => (
             <option key={ex._id} value={ex._id} className="bg-slate-900">
@@ -164,7 +165,7 @@ export function PlanWorkoutPage() {
         </select>
         <button
           onClick={addSelected}
-          className="rounded-xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
+          className="shrink-0 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
         >
           Lisää liike
         </button>

@@ -74,6 +74,7 @@ export function WorkoutForm({
     });
     onExerciseCreated(res.exercise);
     setSelectedExerciseId(res.exercise._id);
+    setEntries((prev) => [...prev, { exerciseId: res.exercise._id, sets: [{ weightKg: 0, reps: 0 }] }]);
     setNewExerciseName('');
     setShowNewExercise(false);
   }
@@ -97,7 +98,7 @@ export function WorkoutForm({
         <select
           value={selectedExerciseId}
           onChange={(e) => setSelectedExerciseId(e.target.value)}
-          className="flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-emerald-500/60"
+          className="min-w-0 flex-1 truncate rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-emerald-500/60"
         >
           {exercises.map((ex) => (
             <option key={ex._id} value={ex._id} className="bg-slate-900">
@@ -107,7 +108,7 @@ export function WorkoutForm({
         </select>
         <button
           onClick={addEntry}
-          className="rounded-xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
+          className="shrink-0 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
         >
           Lisää liike
         </button>

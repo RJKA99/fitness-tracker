@@ -85,7 +85,23 @@ export interface FoodEntry {
   sourceId: string;
   name: string;
   quantityGrams: number;
+  mealTemplateId?: string;
+  mealName?: string;
   per100g: { kcal: number; proteinG: number; carbsG: number; fatG: number };
+}
+
+export interface MealTemplateItem {
+  source: FoodSource;
+  sourceId: string;
+  name: string;
+  quantityGrams: number;
+  per100g: { kcal: number; proteinG: number; carbsG: number; fatG: number };
+}
+
+export interface MealTemplate {
+  _id: string;
+  name: string;
+  items: MealTemplateItem[];
 }
 
 export interface WeightEntry {
