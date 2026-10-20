@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { apiFetch } from '../api/client';
-import type { AuthUser } from '../types';
+import type { AuthUser, RegisterProfileFields } from '../types';
 
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, profile: RegisterProfileFields) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -31,10 +31,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user);
   }, []);
 
-  const register = useCallback(async (email: string, password: string) => {
+  const register = useCallback(async (email: string, password: string, profile: RegisterProfileFields) => {
     const res = await apiFetch<{ user: AuthUser }>('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...profile }),
     });
     setUser(res.user);
   }, []);

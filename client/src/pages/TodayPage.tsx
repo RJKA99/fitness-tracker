@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
@@ -44,9 +45,14 @@ export function TodayPage() {
     <Layout>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-xl font-bold text-white">Tänään</h1>
-        <button onClick={() => logout()} className="text-sm text-slate-500 transition hover:text-slate-300">
-          Kirjaudu ulos
-        </button>
+        <div className="flex items-center gap-3 text-sm">
+          <Link to="/profiili" className="text-slate-500 transition hover:text-slate-300">
+            Profiili
+          </Link>
+          <button onClick={() => logout()} className="text-slate-500 transition hover:text-slate-300">
+            Kirjaudu ulos
+          </button>
+        </div>
       </div>
 
       <div className="mb-4 rounded-2xl border border-white/10 bg-white/5 p-5">

@@ -1,16 +1,26 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { UserModel } from '../models/User.js';
+import { WeightEntryModel } from '../models/WeightEntry.js';
 import { signToken, requireAuth } from '../middleware/auth.js';
 import { setAuthCookie, clearAuthCookie } from '../utils/cookies.js';
+import { parseProfileFields } from '../utils/profileFields.js';
+import { startOfDay } from '../utils/dates.js';
 
 export const authRouter = Router();
 
 // Single-user app: registration only works once, before any account exists.
 authRouter.post('/register', async (req, res) => {
-  const { email, password } = req.body ?? {};
+  const { email, password, weightKg } = req.body ?? {};
   if (typeof email !== 'string' || typeof password !== 'string' || password.length < 8) {
     return res.status(400).json({ error: 'email and password (min 8 chars) are required' });
+  }
+  if (typeof weightKg !== 'number' || weightKg <= 0) {
+    return res.status(400).json({ error: 'weightKg must be a positive number' });
+  }
+  const profile = parseProfileFields(req.body);
+  if (!profile.ok) {
+    return res.status(400).json({ error: profile.error });
   }
 
   const existingAny = await UserModel.findOne({});
@@ -19,7 +29,8 @@ authRouter.post('/register', async (req, res) => {
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const user = await UserModel.create({ email: email.toLowerCase(), passwordHash });
+  const user = await UserModel.create({ email: email.toLowerCase(), passwordHash, ...profile.value });
+  await WeightEntryModel.create({ userId: user._id, date: startOfDay(new Date()), weightKg });
 
   setAuthCookie(req, res, signToken(user._id.toString()));
   res.status(201).json({ user: { id: user._id, email: user.email } });

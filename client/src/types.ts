@@ -3,6 +3,25 @@ export interface AuthUser {
   email: string;
 }
 
+export type Sex = 'male' | 'female';
+
+export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
+
+export interface Profile {
+  heightCm: number | null;
+  birthDate: string | null;
+  sex: Sex | null;
+  activityLevel: ActivityLevel | null;
+}
+
+export interface RegisterProfileFields {
+  heightCm: number;
+  weightKg: number;
+  birthDate: string;
+  sex: Sex;
+  activityLevel: ActivityLevel;
+}
+
 export interface Exercise {
   _id: string;
   name: string;
