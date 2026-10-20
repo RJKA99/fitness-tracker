@@ -1,8 +1,12 @@
-import { useEffect, useState } from 'react';
-import { apiFetch } from '../api/client';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { apiFetch, ApiError } from '../api/client';
 import { Layout } from '../components/Layout';
 import { todayIso } from '../utils/dates';
 import type { Food, FoodEntry } from '../types';
+
+// Pulls in @zxing/browser's barcode-decoding bundle (~500kB) — only worth
+// loading when the user actually opens the scanner, not on every page load.
+const BarcodeScanner = lazy(() => import('../components/BarcodeScanner').then((m) => ({ default: m.BarcodeScanner })));
 
 export function LogFoodPage() {
   const [query, setQuery] = useState('');
@@ -10,6 +14,8 @@ export function LogFoodPage() {
   const [selected, setSelected] = useState<Food | null>(null);
   const [grams, setGrams] = useState(100);
   const [todayEntries, setTodayEntries] = useState<FoodEntry[]>([]);
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
 
   async function loadToday() {
     const today = todayIso();
@@ -34,13 +40,25 @@ export function LogFoodPage() {
     return () => clearTimeout(handle);
   }, [query]);
 
+  async function handleBarcodeDetected(code: string) {
+    setScanning(false);
+    setScanError(null);
+    try {
+      const res = await apiFetch<{ food: Food }>(`/foods/barcode/${code}`);
+      setSelected(res.food);
+    } catch (err) {
+      setScanError(err instanceof ApiError && err.status === 404 ? 'Tuotetta ei löytynyt viivakoodilla' : 'Haku epäonnistui');
+    }
+  }
+
   async function addEntry() {
     if (!selected || grams <= 0) return;
     await apiFetch('/food-entries', {
       method: 'POST',
       body: JSON.stringify({
         date: todayIso(),
-        fineliId: selected.fineliId,
+        source: selected.source,
+        sourceId: selected.sourceId,
         name: selected.name,
         quantityGrams: grams,
         per100g: { kcal: selected.kcal, proteinG: selected.proteinG, carbsG: selected.carbsG, fatG: selected.fatG },
@@ -66,15 +84,33 @@ export function LogFoodPage() {
         <span>🍽️</span> Kirjaa ruoka
       </h1>
 
-      {!selected && (
+      {scanning && (
+        <Suspense fallback={<p className="text-sm text-slate-400">Ladataan skanneria...</p>}>
+          <BarcodeScanner onDetected={handleBarcodeDetected} onClose={() => setScanning(false)} />
+        </Suspense>
+      )}
+
+      {!selected && !scanning && (
         <>
-          <input
-            type="text"
-            placeholder="Hae ruokaa..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none focus:border-emerald-500/60"
-          />
+          <div className="mb-2 flex gap-2">
+            <input
+              type="text"
+              placeholder="Hae ruokaa..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none focus:border-emerald-500/60"
+            />
+            <button
+              onClick={() => {
+                setScanError(null);
+                setScanning(true);
+              }}
+              className="shrink-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white transition hover:border-white/20"
+            >
+              📷
+            </button>
+          </div>
+          {scanError && <p className="mb-2 text-sm text-red-400">{scanError}</p>}
           <div className="space-y-1.5">
             {results.map((food) => (
               <button

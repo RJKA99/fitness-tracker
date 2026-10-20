@@ -56,9 +56,13 @@ export interface Workout {
   status: WorkoutStatus;
 }
 
+export type FoodSource = 'fineli' | 'openfoodfacts';
+
 export interface Food {
   _id: string;
-  fineliId: string;
+  source: FoodSource;
+  sourceId: string;
+  barcode?: string;
   name: string;
   kcal: number;
   proteinG: number;
@@ -69,7 +73,8 @@ export interface Food {
 export interface FoodEntry {
   _id: string;
   date: string;
-  fineliId: string;
+  source: FoodSource;
+  sourceId: string;
   name: string;
   quantityGrams: number;
   per100g: { kcal: number; proteinG: number; carbsG: number; fatG: number };

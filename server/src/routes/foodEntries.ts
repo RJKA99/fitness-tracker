@@ -23,14 +23,15 @@ foodEntriesRouter.get('/', async (req, res) => {
 });
 
 foodEntriesRouter.post('/', async (req, res) => {
-  const { date, fineliId, name, quantityGrams, per100g } = req.body ?? {};
-  if (!isValidDateString(date) || !fineliId || !name || typeof quantityGrams !== 'number' || !per100g) {
-    return res.status(400).json({ error: 'date (valid date string), fineliId, name, quantityGrams and per100g are required' });
+  const { date, source, sourceId, name, quantityGrams, per100g } = req.body ?? {};
+  if (!isValidDateString(date) || !sourceId || !name || typeof quantityGrams !== 'number' || !per100g) {
+    return res.status(400).json({ error: 'date (valid date string), sourceId, name, quantityGrams and per100g are required' });
   }
   const foodEntry = await FoodEntryModel.create({
     userId: req.userId,
     date: new Date(date),
-    fineliId,
+    source: source ?? 'fineli',
+    sourceId,
     name,
     quantityGrams,
     per100g,

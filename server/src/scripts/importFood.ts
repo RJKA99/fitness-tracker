@@ -56,7 +56,8 @@ async function run() {
   const foods = [...namesById.entries()].map(([fineliId, name]) => {
     const n = nutrientsById.get(fineliId) ?? {};
     return {
-      fineliId,
+      source: 'fineli' as const,
+      sourceId: fineliId,
       name,
       kcal: (n.ENERC ?? 0) / KJ_PER_KCAL,
       proteinG: n.PROT ?? 0,
@@ -69,7 +70,7 @@ async function run() {
   await getDb();
 
   for (const food of foods) {
-    await FoodModel.findOneAndUpdate({ fineliId: food.fineliId }, food, { upsert: true });
+    await FoodModel.findOneAndUpdate({ source: food.source, sourceId: food.sourceId }, food, { upsert: true });
   }
 
   console.log(`Imported ${foods.length} foods into the Food collection.`);

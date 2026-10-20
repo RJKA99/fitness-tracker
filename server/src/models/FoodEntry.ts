@@ -6,7 +6,8 @@ const foodEntrySchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     date: { type: Date, required: true, index: true },
-    fineliId: { type: String, required: true },
+    source: { type: String, enum: ['fineli', 'openfoodfacts'], default: 'fineli' },
+    sourceId: { type: String, required: true },
     name: { type: String, required: true, trim: true },
     quantityGrams: { type: Number, required: true, min: 0 },
     per100g: {
