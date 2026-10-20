@@ -1,12 +1,16 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { FoodEntryModel } from '../models/FoodEntry.js';
+import { isValidDateString } from '../utils/dates.js';
 
 export const foodEntriesRouter = Router();
 foodEntriesRouter.use(requireAuth);
 
 foodEntriesRouter.get('/', async (req, res) => {
   const { from, to } = req.query;
+  if ((from !== undefined && !isValidDateString(from)) || (to !== undefined && !isValidDateString(to))) {
+    return res.status(400).json({ error: 'from and to must be valid dates' });
+  }
   const filter: Record<string, unknown> = { userId: req.userId };
   if (typeof from === 'string' || typeof to === 'string') {
     filter.date = {
@@ -20,8 +24,8 @@ foodEntriesRouter.get('/', async (req, res) => {
 
 foodEntriesRouter.post('/', async (req, res) => {
   const { date, fineliId, name, quantityGrams, per100g } = req.body ?? {};
-  if (!date || !fineliId || !name || typeof quantityGrams !== 'number' || !per100g) {
-    return res.status(400).json({ error: 'date, fineliId, name, quantityGrams and per100g are required' });
+  if (!isValidDateString(date) || !fineliId || !name || typeof quantityGrams !== 'number' || !per100g) {
+    return res.status(400).json({ error: 'date (valid date string), fineliId, name, quantityGrams and per100g are required' });
   }
   const foodEntry = await FoodEntryModel.create({
     userId: req.userId,

@@ -1,12 +1,16 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { WorkoutModel, WORKOUT_STATUSES } from '../models/Workout.js';
+import { isValidDateString } from '../utils/dates.js';
 
 export const workoutsRouter = Router();
 workoutsRouter.use(requireAuth);
 
 workoutsRouter.get('/', async (req, res) => {
   const { from, to } = req.query;
+  if ((from !== undefined && !isValidDateString(from)) || (to !== undefined && !isValidDateString(to))) {
+    return res.status(400).json({ error: 'from and to must be valid dates' });
+  }
   const filter: Record<string, unknown> = { userId: req.userId };
   if (typeof from === 'string' || typeof to === 'string') {
     filter.date = {
@@ -20,8 +24,8 @@ workoutsRouter.get('/', async (req, res) => {
 
 workoutsRouter.post('/', async (req, res) => {
   const { date, entries, status } = req.body ?? {};
-  if (!date || !Array.isArray(entries)) {
-    return res.status(400).json({ error: 'date and entries are required' });
+  if (!isValidDateString(date) || !Array.isArray(entries)) {
+    return res.status(400).json({ error: 'date (valid date string) and entries are required' });
   }
   if (status !== undefined && !WORKOUT_STATUSES.includes(status)) {
     return res.status(400).json({ error: 'invalid status' });

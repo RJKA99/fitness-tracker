@@ -1,13 +1,16 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/apiAuth.js';
 import { StepEntryModel } from '../models/StepEntry.js';
-import { startOfDay } from '../utils/dates.js';
+import { isValidDateString, startOfDay } from '../utils/dates.js';
 
 export const stepEntriesRouter = Router();
 stepEntriesRouter.use(authenticate);
 
 stepEntriesRouter.get('/', async (req, res) => {
   const { from, to } = req.query;
+  if ((from !== undefined && !isValidDateString(from)) || (to !== undefined && !isValidDateString(to))) {
+    return res.status(400).json({ error: 'from and to must be valid dates' });
+  }
   const filter: Record<string, unknown> = { userId: req.userId };
   if (typeof from === 'string' || typeof to === 'string') {
     filter.date = {
@@ -23,8 +26,8 @@ stepEntriesRouter.get('/', async (req, res) => {
 // (the iOS Shortcuts automation) are tagged as such instead of "manual".
 stepEntriesRouter.put('/', async (req, res) => {
   const { date, steps } = req.body ?? {};
-  if (!date || typeof steps !== 'number') {
-    return res.status(400).json({ error: 'date and steps are required' });
+  if (!isValidDateString(date) || typeof steps !== 'number') {
+    return res.status(400).json({ error: 'date (valid date string) and steps (number) are required' });
   }
   const source = req.authMethod === 'apikey' ? 'healthkit_shortcut' : 'manual';
   const stepEntry = await StepEntryModel.findOneAndUpdate(
