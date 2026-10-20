@@ -27,11 +27,7 @@ stepEntriesRouter.get('/', async (req, res) => {
 stepEntriesRouter.put('/', async (req, res) => {
   const { date, steps } = req.body ?? {};
   if (!isValidDateString(date) || typeof steps !== 'number') {
-    console.error('PUT /api/step-entries rejected body:', JSON.stringify(req.body));
-    return res.status(400).json({
-      error: 'date (valid date string) and steps (number) are required',
-      received: { date, dateType: typeof date, steps, stepsType: typeof steps },
-    });
+    return res.status(400).json({ error: 'date (valid date string) and steps (number) are required' });
   }
   const source = req.authMethod === 'apikey' ? 'healthkit_shortcut' : 'manual';
   const stepEntry = await StepEntryModel.findOneAndUpdate(
