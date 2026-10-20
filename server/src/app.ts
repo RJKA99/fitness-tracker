@@ -1,0 +1,39 @@
+import express from 'express';
+import cookieParser from 'cookie-parser';
+import { authRouter } from './routes/auth.js';
+import { exercisesRouter } from './routes/exercises.js';
+import { workoutsRouter } from './routes/workouts.js';
+import { foodEntriesRouter } from './routes/foodEntries.js';
+import { weightEntriesRouter } from './routes/weightEntries.js';
+import { stepEntriesRouter } from './routes/stepEntries.js';
+import { foodsRouter } from './routes/foods.js';
+import { getDb } from './db.js';
+
+export const app = express();
+
+app.set('trust proxy', 1);
+app.use(express.json());
+app.use(cookieParser());
+
+app.use(async (_req, _res, next) => {
+  try {
+    await getDb();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.use('/api/auth', authRouter);
+app.use('/api/exercises', exercisesRouter);
+app.use('/api/workouts', workoutsRouter);
+app.use('/api/food-entries', foodEntriesRouter);
+app.use('/api/weight-entries', weightEntriesRouter);
+app.use('/api/step-entries', stepEntriesRouter);
+app.use('/api/foods', foodsRouter);
+
+app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error(err);
+  res.status(500).json({ error: 'Internal server error' });
+});

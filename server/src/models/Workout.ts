@@ -1,0 +1,30 @@
+import { Schema, model, Types, type InferSchemaType } from 'mongoose';
+
+const setSchema = new Schema(
+  {
+    weightKg: { type: Number, required: true, min: 0 },
+    reps: { type: Number, required: true, min: 0 },
+  },
+  { _id: false }
+);
+
+const entrySchema = new Schema(
+  {
+    exerciseId: { type: Schema.Types.ObjectId, ref: 'Exercise', required: true },
+    sets: { type: [setSchema], default: [] },
+  },
+  { _id: false }
+);
+
+const workoutSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    date: { type: Date, required: true, index: true },
+    entries: { type: [entrySchema], default: [] },
+  },
+  { timestamps: true }
+);
+
+export type Workout = InferSchemaType<typeof workoutSchema> & { _id: Types.ObjectId };
+
+export const WorkoutModel = model('Workout', workoutSchema);
