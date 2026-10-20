@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { PrivateRoute } from './components/PrivateRoute';
@@ -9,7 +10,39 @@ import { LogFoodPage } from './pages/LogFoodPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ProfilePage } from './pages/ProfilePage';
 
+declare const __COMMIT_SHA__: string;
+
+// iOS "Add to Home Screen" shortcuts often resume a backgrounded WebView
+// instead of doing a fresh navigation, so a new deploy can go unnoticed
+// indefinitely. Re-check against the server's build commit whenever the app
+// is foregrounded, and force a real reload if it's stale.
+function useReloadOnStaleDeploy() {
+  useEffect(() => {
+    if (!__COMMIT_SHA__) return;
+
+    async function checkForUpdate() {
+      try {
+        const res = await fetch('/api/health', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.commit && data.commit !== __COMMIT_SHA__) {
+          window.location.reload();
+        }
+      } catch {
+        // offline or request failed — just try again next time it's foregrounded
+      }
+    }
+
+    checkForUpdate();
+    function onVisible() {
+      if (document.visibilityState === 'visible') checkForUpdate();
+    }
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+}
+
 export function App() {
+  useReloadOnStaleDeploy();
   return (
     <AuthProvider>
       <Routes>

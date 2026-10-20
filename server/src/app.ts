@@ -28,7 +28,7 @@ app.use(async (_req, _res, next) => {
   }
 });
 
-app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/health', (_req, res) => res.json({ ok: true, commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null }));
 app.use('/api/auth', authRouter);
 app.use('/api/exercises', exercisesRouter);
 app.use('/api/workouts', workoutsRouter);
