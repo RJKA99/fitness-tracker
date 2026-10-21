@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { apiFetch } from '../api/client';
+import { apiFetch, ApiError } from '../api/client';
 import { Layout } from '../components/Layout';
-import { formatDate } from '../utils/dates';
+import { formatDate, todayIso } from '../utils/dates';
 import { HealthSyncGuide } from '../components/HealthSyncGuide';
 import type { ActivityLevel, ApiKeySummary, Profile, Sex } from '../types';
 
@@ -28,6 +28,15 @@ export function ProfilePage() {
   const [apiKeys, setApiKeys] = useState<ApiKeySummary[]>([]);
   const [newKeyName, setNewKeyName] = useState('');
   const [createdKey, setCreatedKey] = useState<string | null>(null);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordSaved, setPasswordSaved] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  const [exporting, setExporting] = useState(false);
 
   function loadApiKeys() {
     apiFetch<{ apiKeys: ApiKeySummary[] }>('/api-keys').then((res) => setApiKeys(res.apiKeys));
@@ -74,6 +83,51 @@ export function ProfilePage() {
       setError('Tallennus epäonnistui');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordError(null);
+    if (newPassword.length < 8) {
+      setPasswordError('Uuden salasanan tulee olla vähintään 8 merkkiä');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Uudet salasanat eivät täsmää');
+      return;
+    }
+    setPasswordSaving(true);
+    try {
+      await apiFetch('/profile/password', {
+        method: 'PUT',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordSaved(true);
+      setTimeout(() => setPasswordSaved(false), 2000);
+    } catch (err) {
+      setPasswordError(err instanceof ApiError ? err.message : 'Salasanan vaihto epäonnistui');
+    } finally {
+      setPasswordSaving(false);
+    }
+  }
+
+  async function exportData() {
+    setExporting(true);
+    try {
+      const data = await apiFetch('/export');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fitness-tracker-export-${todayIso()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -142,6 +196,72 @@ export function ProfilePage() {
         </button>
         {saved && <p className="text-center text-sm text-emerald-400">Tallennettu!</p>}
       </form>
+
+      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-white">
+        <span>🔒</span> Vaihda salasana
+      </h2>
+      <form onSubmit={changePassword} className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div>
+          <label className="mb-1 block text-xs font-medium text-slate-400">Nykyinen salasana</label>
+          <input
+            type="password"
+            required
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-slate-400">Uusi salasana (väh. 8 merkkiä)</label>
+          <input
+            type="password"
+            required
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-slate-400">Vahvista uusi salasana</label>
+          <input
+            type="password"
+            required
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+
+        {passwordError && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">{passwordError}</p>}
+
+        <button
+          type="submit"
+          disabled={passwordSaving}
+          className="w-full rounded-lg bg-emerald-500 py-2.5 font-medium text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+        >
+          {passwordSaving ? '...' : 'Vaihda salasana'}
+        </button>
+        {passwordSaved && <p className="text-center text-sm text-emerald-400">Salasana vaihdettu!</p>}
+      </form>
+
+      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-white">
+        <span>📦</span> Oma data
+      </h2>
+      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+        <p className="mb-3 text-sm text-slate-400">
+          Lataa koko historiasi (treenit, ruoka, paino, askeleet) yhtenä JSON-tiedostona.
+        </p>
+        <button
+          onClick={exportData}
+          disabled={exporting}
+          className="w-full rounded-lg border border-white/10 py-2.5 text-sm font-medium text-white transition hover:border-white/20 disabled:opacity-50"
+        >
+          {exporting ? 'Kootaan...' : 'Vie oma data (JSON)'}
+        </button>
+      </div>
 
       <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-white">
         <span>🔑</span> API-avaimet

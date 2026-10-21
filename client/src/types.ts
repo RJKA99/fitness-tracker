@@ -38,8 +38,10 @@ export interface Exercise {
 }
 
 export interface WorkoutSet {
-  weightKg: number;
-  reps: number;
+  weightKg?: number;
+  reps?: number;
+  minutes?: number;
+  kcal?: number;
 }
 
 export interface WorkoutEntry {

@@ -1,8 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '../api/client';
 import { Layout } from '../components/Layout';
+import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
 import { todayIso } from '../utils/dates';
 import type { Food, FoodEntry, MealTemplate, MealTemplateItem } from '../types';
+
+// A basket item is persisted as a real FoodEntry the moment it's added (see
+// addToBasket/applyTemplate) so closing the app mid-meal doesn't lose
+// anything already added — only the as-yet-untyped meal name/grouping can
+// be lost, not the food log entries themselves.
+type BasketItem = MealTemplateItem & { entryId: string };
 
 // Pulls in @zxing/browser's barcode-decoding bundle (~500kB) — only worth
 // loading when the user actually opens the scanner, not on every page load.
@@ -10,6 +17,86 @@ const BarcodeScanner = lazy(() => import('../components/BarcodeScanner').then((m
 
 const inputClass =
   'w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white placeholder-slate-500 outline-none focus:border-emerald-500/60';
+
+// A logged entry's name/grams is clickable to fix a mistyped quantity
+// in-place instead of having to delete and re-add it from scratch.
+function FoodEntryRow({
+  entry,
+  wrapped,
+  onUpdateQuantity,
+  onRemove,
+}: {
+  entry: FoodEntry;
+  wrapped: boolean;
+  onUpdateQuantity: (id: string, quantityGrams: number) => Promise<void>;
+  onRemove: (id: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [input, setInput] = useState(String(entry.quantityGrams));
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const n = Number(input);
+    if (!n || n <= 0) return;
+    setSaving(true);
+    try {
+      await onUpdateQuantity(entry._id, n);
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const rowClass = wrapped
+    ? 'flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5'
+    : 'flex items-center justify-between pl-1';
+
+  if (editing) {
+    return (
+      <div className={rowClass}>
+        <span className="text-sm text-slate-200">{entry.name}</span>
+        <div className="flex items-center gap-1.5">
+          <input
+            autoFocus
+            type="number"
+            inputMode="decimal"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && save()}
+            className="w-16 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-center text-sm text-white outline-none focus:border-emerald-500/60"
+          />
+          <span className="text-xs text-slate-500">g</span>
+          <button onClick={save} disabled={saving} className="rounded-lg bg-emerald-500 px-2 py-1 text-xs font-medium text-slate-950">
+            ✓
+          </button>
+          <button onClick={() => setEditing(false)} className="rounded-lg bg-white/10 px-2 py-1 text-xs text-slate-300">
+            ✕
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={rowClass}>
+      <button
+        onClick={() => {
+          setInput(String(entry.quantityGrams));
+          setEditing(true);
+        }}
+        className="text-left"
+      >
+        <div className={wrapped ? 'text-sm font-medium text-white' : 'text-sm text-slate-200'}>{entry.name}</div>
+        <div className="text-xs text-slate-400">
+          {entry.quantityGrams} g · {Math.round((entry.per100g.kcal * entry.quantityGrams) / 100)} kcal
+        </div>
+      </button>
+      <button onClick={() => onRemove(entry._id)} className="text-sm text-red-400">
+        Poista
+      </button>
+    </div>
+  );
+}
 
 export function LogFoodPage() {
   const [query, setQuery] = useState('');
@@ -20,7 +107,7 @@ export function LogFoodPage() {
   const [todayEntries, setTodayEntries] = useState<FoodEntry[]>([]);
 
   const [templates, setTemplates] = useState<MealTemplate[]>([]);
-  const [basket, setBasket] = useState<MealTemplateItem[]>([]);
+  const [basket, setBasket] = useState<BasketItem[]>([]);
   const [appliedTemplateId, setAppliedTemplateId] = useState<string | null>(null);
   const [mealName, setMealName] = useState('');
   const [saveAsTemplate, setSaveAsTemplate] = useState(false);
@@ -59,6 +146,10 @@ export function LogFoodPage() {
     loadFavorites();
     loadTemplates();
   }, []);
+
+  // Catches food logged from elsewhere while this tab was backgrounded —
+  // see useRefetchOnForeground for why that can otherwise go unnoticed.
+  useRefetchOnForeground(loadToday);
 
   useEffect(() => {
     if (!query.trim()) {
@@ -118,42 +209,76 @@ export function LogFoodPage() {
     loadFavorites();
   }
 
-  function addToBasket() {
+  async function createFoodEntry(item: MealTemplateItem): Promise<BasketItem> {
+    const res = await apiFetch<{ foodEntry: FoodEntry }>('/food-entries', {
+      method: 'POST',
+      body: JSON.stringify({
+        date: todayIso(),
+        source: item.source,
+        sourceId: item.sourceId,
+        name: item.name,
+        quantityGrams: item.quantityGrams,
+        per100g: item.per100g,
+      }),
+    });
+    return { ...item, entryId: res.foodEntry._id };
+  }
+
+  // Persists the entry immediately — it's already a real, visible food log
+  // entry as soon as it's in the basket, not just when the whole basket is
+  // named and saved.
+  async function addToBasket() {
     if (!selected || grams <= 0) return;
-    setBasket((prev) => [
-      ...prev,
-      {
-        source: selected.source,
-        sourceId: selected.sourceId,
-        name: selected.name,
-        quantityGrams: grams,
-        per100g: { kcal: selected.kcal, proteinG: selected.proteinG, carbsG: selected.carbsG, fatG: selected.fatG },
-      },
-    ]);
+    const item = await createFoodEntry({
+      source: selected.source,
+      sourceId: selected.sourceId,
+      name: selected.name,
+      quantityGrams: grams,
+      per100g: { kcal: selected.kcal, proteinG: selected.proteinG, carbsG: selected.carbsG, fatG: selected.fatG },
+    });
+    setBasket((prev) => [...prev, item]);
     setSelected(null);
     setQuery('');
     setResults([]);
     setGrams(100);
+    loadToday();
   }
 
-  function removeFromBasket(idx: number) {
+  async function removeFromBasket(idx: number) {
+    const item = basket[idx];
     setBasket((prev) => prev.filter((_, i) => i !== idx));
+    await apiFetch(`/food-entries/${item.entryId}`, { method: 'DELETE' });
+    loadToday();
   }
 
-  function clearBasket() {
+  // Discards the whole in-progress basket, deleting the already-persisted
+  // entries behind it too — "Tyhjennä" means throw it away, not just hide it.
+  async function clearBasket() {
+    const ids = basket.map((item) => item.entryId);
+    resetBasketState();
+    await Promise.all(ids.map((id) => apiFetch(`/food-entries/${id}`, { method: 'DELETE' })));
+    loadToday();
+  }
+
+  function resetBasketState() {
     setBasket([]);
     setMealName('');
     setAppliedTemplateId(null);
     setSaveAsTemplate(false);
   }
 
-  function applyTemplate(template: MealTemplate) {
-    setBasket(template.items.map((item) => ({ ...item })));
+  async function applyTemplate(template: MealTemplate) {
     setMealName(template.name);
     setAppliedTemplateId(template._id);
     setSaveAsTemplate(false);
+    const items = await Promise.all(template.items.map((item) => createFoodEntry(item)));
+    setBasket(items);
+    loadToday();
   }
 
+  // The food entries themselves are already saved (see addToBasket /
+  // applyTemplate) — finalizing only needs to tag them with the meal
+  // name/template so they group together on the day's list.
   async function saveBasket() {
     if (basket.length === 0) return;
     setSavingBasket(true);
@@ -163,29 +288,22 @@ export function LogFoodPage() {
       if (saveAsTemplate && name) {
         const res = await apiFetch<{ template: MealTemplate }>('/meal-templates', {
           method: 'POST',
-          body: JSON.stringify({ name, items: basket }),
+          body: JSON.stringify({ name, items: basket.map(({ entryId: _entryId, ...item }) => item) }),
         });
         mealTemplateId = res.template._id;
         loadTemplates();
       }
-      await Promise.all(
-        basket.map((item) =>
-          apiFetch('/food-entries', {
-            method: 'POST',
-            body: JSON.stringify({
-              date: todayIso(),
-              source: item.source,
-              sourceId: item.sourceId,
-              name: item.name,
-              quantityGrams: item.quantityGrams,
-              per100g: item.per100g,
-              mealTemplateId,
-              mealName: name || undefined,
-            }),
-          })
-        )
-      );
-      clearBasket();
+      if (name) {
+        await Promise.all(
+          basket.map((item) =>
+            apiFetch(`/food-entries/${item.entryId}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ mealName: name, mealTemplateId }),
+            })
+          )
+        );
+      }
+      resetBasketState();
       setBasketSaved(true);
       setTimeout(() => setBasketSaved(false), 2000);
       loadToday();
@@ -196,6 +314,11 @@ export function LogFoodPage() {
 
   async function removeEntry(id: string) {
     await apiFetch(`/food-entries/${id}`, { method: 'DELETE' });
+    loadToday();
+  }
+
+  async function updateEntryQuantity(id: string, quantityGrams: number) {
+    await apiFetch(`/food-entries/${id}`, { method: 'PATCH', body: JSON.stringify({ quantityGrams }) });
     loadToday();
   }
 
@@ -512,33 +635,25 @@ export function LogFoodPage() {
               </div>
               <div className="space-y-1">
                 {group.entries.map((entry) => (
-                  <div key={entry._id} className="flex items-center justify-between pl-1">
-                    <div className="text-sm text-slate-200">
-                      {entry.name} <span className="text-xs text-slate-500">({entry.quantityGrams} g)</span>
-                    </div>
-                    <button onClick={() => removeEntry(entry._id)} className="text-sm text-red-400">
-                      Poista
-                    </button>
-                  </div>
+                  <FoodEntryRow
+                    key={entry._id}
+                    entry={entry}
+                    wrapped={false}
+                    onUpdateQuantity={updateEntryQuantity}
+                    onRemove={removeEntry}
+                  />
                 ))}
               </div>
             </div>
           ) : (
             group.entries.map((entry) => (
-              <div
+              <FoodEntryRow
                 key={entry._id}
-                className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5"
-              >
-                <div>
-                  <div className="text-sm font-medium text-white">{entry.name}</div>
-                  <div className="text-xs text-slate-400">
-                    {entry.quantityGrams} g · {Math.round((entry.per100g.kcal * entry.quantityGrams) / 100)} kcal
-                  </div>
-                </div>
-                <button onClick={() => removeEntry(entry._id)} className="text-sm text-red-400">
-                  Poista
-                </button>
-              </div>
+                entry={entry}
+                wrapped={true}
+                onUpdateQuantity={updateEntryQuantity}
+                onRemove={removeEntry}
+              />
             ))
           )
         )}

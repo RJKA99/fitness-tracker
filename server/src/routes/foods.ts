@@ -6,6 +6,13 @@ import { FoodModel } from '../models/Food.js';
 export const foodsRouter = Router();
 foodsRouter.use(requireAuth);
 
+// Escapes regex metacharacters so a search containing e.g. "(" or "*"
+// (common in food names like brand parentheticals) doesn't crash the
+// fallback $regex query with an invalid-pattern error.
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 const OFF_USER_AGENT = 'fitness-tracker (personal use, https://fitness.robinkarlsson.fi)';
 
 foodsRouter.get('/favorites', async (_req, res) => {
@@ -65,7 +72,7 @@ foodsRouter.get('/search', async (req, res) => {
     .limit(20);
 
   if (foods.length === 0) {
-    foods = await FoodModel.find({ name: { $regex: q, $options: 'i' } })
+    foods = await FoodModel.find({ name: { $regex: escapeRegex(q), $options: 'i' } })
       .limit(20)
       .sort({ name: 1 });
   }

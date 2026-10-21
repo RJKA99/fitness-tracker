@@ -1,10 +1,22 @@
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import rateLimit from 'express-rate-limit';
 import { requireAuth } from '../middleware/auth.js';
 import { UserModel } from '../models/User.js';
 import { parseProfileFields } from '../utils/profileFields.js';
 
 export const profileRouter = Router();
 profileRouter.use(requireAuth);
+
+// Same credential-guessing throttle as login/register (see routes/auth.ts)
+// — this endpoint also checks a password, so it's an equivalent target.
+const passwordChangeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Liikaa yrityksiä, yritä myöhemmin uudelleen' },
+});
 
 profileRouter.get('/', async (req, res) => {
   const user = await UserModel.findById(req.userId).select('heightCm birthDate sex activityLevel');
@@ -31,4 +43,23 @@ profileRouter.put('/', async (req, res) => {
   res.json({
     profile: { heightCm: user.heightCm, birthDate: user.birthDate, sex: user.sex, activityLevel: user.activityLevel },
   });
+});
+
+profileRouter.put('/password', passwordChangeLimiter, async (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+  if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || newPassword.length < 8) {
+    return res.status(400).json({ error: 'currentPassword and newPassword (min 8 chars) are required' });
+  }
+
+  const user = await UserModel.findById(req.userId);
+  if (!user) return res.status(404).json({ error: 'User not found' });
+
+  const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!valid) {
+    return res.status(401).json({ error: 'Nykyinen salasana on väärin' });
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  await user.save();
+  res.status(204).send();
 });

@@ -9,6 +9,7 @@ const CATEGORIES: { value: string; label: string }[] = [
   { value: 'pull', label: 'Veto' },
   { value: 'legs', label: 'Jalat' },
   { value: 'core', label: 'Keskivartalo' },
+  { value: 'cardio', label: 'Cardio' },
   { value: 'other', label: 'Muu' },
 ];
 

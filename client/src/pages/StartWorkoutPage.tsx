@@ -10,7 +10,10 @@ export function StartWorkoutPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [workout, setWorkout] = useState<Workout | null>(null);
-  const [exercises, setExercises] = useState<Exercise[]>([]);
+  // null (not []) until loaded — WorkoutForm's initial entries defaulting
+  // needs the real exercise list (to tell cardio from strength) the moment
+  // it mounts, and the workout fetch alone often resolves first.
+  const [exercises, setExercises] = useState<Exercise[] | null>(null);
 
   useEffect(() => {
     apiFetch<{ workout: Workout }>(`/workouts/${id}`).then((res) => setWorkout(res.workout));
@@ -25,7 +28,17 @@ export function StartWorkoutPage() {
     navigate('/', { replace: true });
   }
 
-  if (!workout) {
+  // Saves sets/reps as the user fills them in, without touching `status` —
+  // the workout stays 'planned' until finish() explicitly marks it done.
+  async function autosave(entries: WorkoutEntry[], opts?: { keepalive?: boolean }) {
+    await apiFetch(`/workouts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ entries }),
+      keepalive: opts?.keepalive,
+    });
+  }
+
+  if (!workout || !exercises) {
     return (
       <Layout>
         <p className="text-sm text-slate-400">Ladataan...</p>
@@ -43,9 +56,12 @@ export function StartWorkoutPage() {
       <WorkoutForm
         exercises={exercises}
         initialEntries={workout.entries}
-        onExerciseCreated={(ex) => setExercises((prev) => [...prev, ex].sort((a, b) => a.name.localeCompare(b.name)))}
+        onExerciseCreated={(ex) =>
+          setExercises((prev) => [...(prev ?? []), ex].sort((a, b) => a.name.localeCompare(b.name)))
+        }
         onSave={finish}
-        saveLabel="Merkitse tehdyksi"
+        onAutosave={autosave}
+        saveLabel={workout.status === 'done' ? 'Tallenna muutokset' : 'Merkitse tehdyksi'}
       />
     </Layout>
   );

@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
-import { EditableStatCard } from '../components/EditableStatCard';
+import { WeightCard } from '../components/WeightCard';
 import { StepsCard } from '../components/StepsCard';
+import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
 import { relativeDayLabel, todayIso } from '../utils/dates';
 import type { ApiKeySummary, FoodEntry, StepEntry, WeightEntry, Workout } from '../types';
 
@@ -28,7 +29,7 @@ export function TodayPage() {
     );
   }
 
-  useEffect(() => {
+  function loadAll() {
     apiFetch<{ foodEntries: FoodEntry[] }>(`/food-entries?from=${today}&to=${today}`).then((res) =>
       setFoodEntries(res.foodEntries)
     );
@@ -38,8 +39,14 @@ export function TodayPage() {
     // An API key existing means the Apple Health Shortcuts sync has been set
     // up (see /profiili) — in that case steps shouldn't default to manual entry.
     apiFetch<{ apiKeys: ApiKeySummary[] }>('/api-keys').then((res) => setHealthConnected(res.apiKeys.length > 0));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }
+
+  useEffect(loadAll, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "Add to Home Screen" keeps this page's WebView suspended instead of
+  // unmounting it, so this re-fetch on foreground is what catches changes
+  // made elsewhere (e.g. food logged) while this tab was backgrounded.
+  useRefetchOnForeground(loadAll);
 
   const totalKcal = foodEntries.reduce((sum, e) => sum + (e.per100g.kcal * e.quantityGrams) / 100, 0);
   const totalProtein = foodEntries.reduce((sum, e) => sum + (e.per100g.proteinG * e.quantityGrams) / 100, 0);
@@ -75,12 +82,8 @@ export function TodayPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <EditableStatCard
-          icon="⚖️"
-          label="Paino"
-          value={weight?.weightKg ?? null}
-          unit="kg"
-          placeholder="kg"
+        <WeightCard
+          weightKg={weight?.weightKg ?? null}
           onSave={async (value) => {
             await apiFetch('/weight-entries', {
               method: 'PUT',

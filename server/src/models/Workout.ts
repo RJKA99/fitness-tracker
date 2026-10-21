@@ -1,9 +1,14 @@
 import { Schema, model, Types, type InferSchemaType } from 'mongoose';
 
+// A "set" is either a strength set (weightKg/reps) or a cardio segment
+// (minutes/kcal) — which fields apply depends on the exercise's category,
+// not something this schema tracks itself, so all four stay optional.
 const setSchema = new Schema(
   {
-    weightKg: { type: Number, required: true, min: 0 },
-    reps: { type: Number, required: true, min: 0 },
+    weightKg: { type: Number, min: 0 },
+    reps: { type: Number, min: 0 },
+    minutes: { type: Number, min: 0 },
+    kcal: { type: Number, min: 0 },
   },
   { _id: false }
 );

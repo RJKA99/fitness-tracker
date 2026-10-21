@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/client';
 import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
@@ -60,8 +61,14 @@ export function CalendarPage() {
     return exercises.find((e) => e._id === id)?.name ?? '';
   }
 
+  function formatSet(set: WorkoutEntry['sets'][number]) {
+    return set.minutes !== undefined || set.kcal !== undefined
+      ? `${set.minutes ?? 0} min, ${set.kcal ?? 0} kcal`
+      : `${set.weightKg ?? 0}×${set.reps ?? 0}`;
+  }
+
   function formatEntries(entries: WorkoutEntry[]) {
-    return entries.map((e) => `${exerciseName(e.exerciseId)} (${e.sets.map((s) => `${s.weightKg}×${s.reps}`).join(', ')})`).join(' · ');
+    return entries.map((e) => `${exerciseName(e.exerciseId)} (${e.sets.map(formatSet).join(', ')})`).join(' · ');
   }
 
   async function saveNewWorkout(entries: WorkoutEntry[]) {
@@ -157,6 +164,9 @@ export function CalendarPage() {
                       Merkitse tehdyksi
                     </button>
                   )}
+                  <Link to={`/treeni/${w._id}`} className="text-sm text-emerald-400">
+                    Muokkaa
+                  </Link>
                   <button onClick={() => deleteWorkout(w._id)} className="text-sm text-red-400">
                     Poista
                   </button>

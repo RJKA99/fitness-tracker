@@ -1,6 +1,6 @@
 import { Schema, model, Types, type InferSchemaType } from 'mongoose';
 
-export const EXERCISE_CATEGORIES = ['push', 'pull', 'legs', 'core', 'other'] as const;
+export const EXERCISE_CATEGORIES = ['push', 'pull', 'legs', 'core', 'cardio', 'other'] as const;
 export type ExerciseCategory = (typeof EXERCISE_CATEGORIES)[number];
 
 const exerciseSchema = new Schema(

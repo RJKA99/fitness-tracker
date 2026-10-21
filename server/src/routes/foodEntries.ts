@@ -41,6 +41,25 @@ foodEntriesRouter.post('/', async (req, res) => {
   res.status(201).json({ foodEntry });
 });
 
+foodEntriesRouter.patch('/:id', async (req, res) => {
+  const { mealTemplateId, mealName, quantityGrams } = req.body ?? {};
+  if (quantityGrams !== undefined && (typeof quantityGrams !== 'number' || quantityGrams <= 0)) {
+    return res.status(400).json({ error: 'quantityGrams must be a positive number' });
+  }
+  const update: Record<string, unknown> = {};
+  if ('mealTemplateId' in (req.body ?? {})) update.mealTemplateId = mealTemplateId || undefined;
+  if ('mealName' in (req.body ?? {})) update.mealName = mealName || undefined;
+  if (quantityGrams !== undefined) update.quantityGrams = quantityGrams;
+
+  const foodEntry = await FoodEntryModel.findOneAndUpdate(
+    { _id: req.params.id, userId: req.userId },
+    update,
+    { new: true }
+  );
+  if (!foodEntry) return res.status(404).json({ error: 'Food entry not found' });
+  res.json({ foodEntry });
+});
+
 foodEntriesRouter.delete('/:id', async (req, res) => {
   const deleted = await FoodEntryModel.findOneAndDelete({ _id: req.params.id, userId: req.userId });
   if (!deleted) return res.status(404).json({ error: 'Food entry not found' });

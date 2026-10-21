@@ -11,6 +11,7 @@ import { profileRouter } from './routes/profile.js';
 import { apiKeysRouter } from './routes/apiKeys.js';
 import { workoutTemplatesRouter } from './routes/workoutTemplates.js';
 import { mealTemplatesRouter } from './routes/mealTemplates.js';
+import { exportRouter } from './routes/export.js';
 import { getDb } from './db.js';
 
 export const app = express();
@@ -18,6 +19,16 @@ export const app = express();
 app.set('trust proxy', 1);
 app.use(express.json());
 app.use(cookieParser());
+
+// Defense-in-depth headers: no embedding (clickjacking), no MIME sniffing,
+// and no referrer leakage to other origins — there's no third-party embed
+// or cross-origin asset use that needs anything looser.
+app.use((_req, res, next) => {
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 
 app.use(async (_req, _res, next) => {
   try {
@@ -40,6 +51,7 @@ app.use('/api/profile', profileRouter);
 app.use('/api/api-keys', apiKeysRouter);
 app.use('/api/workout-templates', workoutTemplatesRouter);
 app.use('/api/meal-templates', mealTemplatesRouter);
+app.use('/api/export', exportRouter);
 
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err);
