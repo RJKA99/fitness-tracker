@@ -4,6 +4,7 @@ import { Layout } from '../components/Layout';
 import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
 import { todayIso } from '../utils/dates';
 import { resizeImageToJpegBase64 } from '../utils/image';
+import { listenOnce } from '../utils/speech';
 import type { Food, FoodEntry, MealTemplate, MealTemplateItem } from '../types';
 
 // A basket item is persisted as a real FoodEntry the moment it's added (see
@@ -137,6 +138,11 @@ export function LogFoodPage() {
   const [estimatingPhoto, setEstimatingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const [listening, setListening] = useState(false);
+  const [parsingVoice, setParsingVoice] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [voiceSummary, setVoiceSummary] = useState<string | null>(null);
 
   // "Log by piece" — only relevant for foods with unitWeightG set (see
   // toggleQuantityMode below). unitCount is kept separate from `grams` so
@@ -339,6 +345,46 @@ export function LogFoodPage() {
       }),
     });
     return { ...item, entryId: res.foodEntry._id };
+  }
+
+  // Speaks what was eaten, lets AI split it into one or more items, and
+  // drops them straight into the basket — like applyTemplate, this skips
+  // the single-item review card on purpose since a spoken sentence often
+  // describes more than one food at once ("kaksi munaa ja paahtoleipää").
+  async function handleVoiceLog() {
+    if (listening || parsingVoice) return;
+    setVoiceError(null);
+    setVoiceSummary(null);
+    setListening(true);
+    try {
+      const transcript = await listenOnce();
+      setListening(false);
+      setParsingVoice(true);
+      const res = await apiFetch<{ items: { food: Food; estimatedGrams: number }[] }>('/ai/parse-voice-food', {
+        method: 'POST',
+        body: JSON.stringify({ transcript }),
+      });
+      const added = await Promise.all(
+        res.items.map(({ food, estimatedGrams }) =>
+          createFoodEntry({
+            source: food.source,
+            sourceId: food.sourceId,
+            name: food.name,
+            quantityGrams: estimatedGrams,
+            per100g: { kcal: food.kcal, proteinG: food.proteinG, carbsG: food.carbsG, fatG: food.fatG },
+          })
+        )
+      );
+      setBasket((prev) => [...prev, ...added]);
+      setVoiceSummary(`✨ Lisätty: ${res.items.map((i) => i.food.name).join(', ')}`);
+      setTimeout(() => setVoiceSummary(null), 5000);
+      loadToday();
+    } catch (err) {
+      setListening(false);
+      setVoiceError(err instanceof Error ? err.message : 'Puhekirjaus epäonnistui');
+    } finally {
+      setParsingVoice(false);
+    }
   }
 
   // Persists the entry immediately — it's already a real, visible food log
@@ -634,6 +680,17 @@ export function LogFoodPage() {
               className="hidden"
             />
           </div>
+          <button
+            onClick={handleVoiceLog}
+            disabled={listening || parsingVoice}
+            className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white transition hover:border-white/20 disabled:opacity-50"
+            title="Sano ääneen mitä söit — tekoäly kirjaa sen puolestasi"
+          >
+            <span>{listening ? '🔴' : parsingVoice ? '…' : '🎤'}</span>
+            {listening ? 'Kuuntelen...' : parsingVoice ? 'Käsitellään...' : 'Puhu mitä söit'}
+          </button>
+          {voiceError && <p className="mb-2 text-sm text-red-400">{voiceError}</p>}
+          {voiceSummary && <p className="mb-2 text-sm text-emerald-400">{voiceSummary}</p>}
           <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
             <button onClick={() => setManualBarcode('')} className="text-emerald-400">
               Syötä EAN käsin

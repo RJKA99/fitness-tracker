@@ -77,7 +77,7 @@ export interface WorkoutTemplate {
   exerciseIds: string[];
 }
 
-export type FoodSource = 'fineli' | 'openfoodfacts' | 'manual' | 'ai_estimate';
+export type FoodSource = 'fineli' | 'openfoodfacts' | 'manual' | 'ai_estimate' | 'voice_estimate';
 
 export interface Food {
   _id: string;
@@ -132,4 +132,12 @@ export interface StepEntry {
   date: string;
   steps: number;
   source: string;
+}
+
+export interface SupplementEntry {
+  _id: string;
+  date: string;
+  name: string;
+  amount: number;
+  unit: string;
 }

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { WeightCard } from '../components/WeightCard';
 import { StepsCard } from '../components/StepsCard';
+import { SupplementsCard } from '../components/SupplementsCard';
 import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
 import {
   computeDayStreak,
@@ -15,7 +16,7 @@ import {
   startOfWeekIso,
   todayIso,
 } from '../utils/dates';
-import type { ApiKeySummary, FoodEntry, NewRecord, StepEntry, WeightEntry, Workout } from '../types';
+import type { ApiKeySummary, FoodEntry, NewRecord, StepEntry, SupplementEntry, WeightEntry, Workout } from '../types';
 
 // How far back to look when computing streaks — long enough to capture a
 // realistic multi-month streak without pulling someone's entire history.
@@ -31,6 +32,7 @@ export function TodayPage() {
   const [nextWorkout, setNextWorkout] = useState<Workout | null>(null);
   const [healthConnected, setHealthConnected] = useState(false);
   const [recentWorkouts, setRecentWorkouts] = useState<Workout[]>([]);
+  const [supplementEntries, setSupplementEntries] = useState<SupplementEntry[]>([]);
   const [weightStreakDays, setWeightStreakDays] = useState(0);
   const [workoutStreakWeeks, setWorkoutStreakWeeks] = useState(0);
   const [newRecords, setNewRecords] = useState<NewRecord[]>(
@@ -60,11 +62,18 @@ export function TodayPage() {
     );
   }
 
+  function loadSupplements() {
+    apiFetch<{ supplementEntries: SupplementEntry[] }>(`/supplement-entries?from=${today}&to=${today}`).then((res) =>
+      setSupplementEntries(res.supplementEntries)
+    );
+  }
+
   function loadAll() {
     apiFetch<{ foodEntries: FoodEntry[] }>(`/food-entries?from=${today}&to=${today}`).then((res) =>
       setFoodEntries(res.foodEntries)
     );
     loadMeasurements();
+    loadSupplements();
     apiFetch<{ workouts: Workout[] }>(`/workouts?from=${today}&to=${today}`).then((res) => setWorkouts(res.workouts));
     apiFetch<{ workout: Workout | null }>('/workouts/next').then((res) => setNextWorkout(res.workout));
     // One wide fetch covers the weekly/monthly "treenejä tehty" counts below
@@ -197,6 +206,23 @@ export function TodayPage() {
               body: JSON.stringify({ date: today, steps: value }),
             });
             loadMeasurements();
+          }}
+        />
+      </div>
+
+      <div className="mt-3">
+        <SupplementsCard
+          entries={supplementEntries}
+          onAdd={async (name, amount, unit) => {
+            await apiFetch('/supplement-entries', {
+              method: 'POST',
+              body: JSON.stringify({ date: today, name, amount, unit }),
+            });
+            loadSupplements();
+          }}
+          onRemove={async (id) => {
+            await apiFetch(`/supplement-entries/${id}`, { method: 'DELETE' });
+            loadSupplements();
           }}
         />
       </div>

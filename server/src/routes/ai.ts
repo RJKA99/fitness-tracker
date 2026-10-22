@@ -18,6 +18,54 @@ function getClient(): Anthropic | null {
   return new Anthropic();
 }
 
+interface EstimatedItem {
+  name: string;
+  estimatedGrams: number;
+  kcal: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+}
+
+const ESTIMATED_ITEM_SCHEMA = {
+  type: 'object',
+  properties: {
+    name: { type: 'string' },
+    estimatedGrams: { type: 'number' },
+    kcal: { type: 'number' },
+    proteinG: { type: 'number' },
+    carbsG: { type: 'number' },
+    fatG: { type: 'number' },
+  },
+  required: ['name', 'estimatedGrams', 'kcal', 'proteinG', 'carbsG', 'fatG'],
+  additionalProperties: false,
+} as const;
+
+// Shared by /estimate-food and /parse-voice-food: both get totals for a
+// whole portion from the model (not per-100g like the rest of the Food
+// schema), so both rescale by the model's own grams estimate before saving
+// — that keeps the normal per-100g×quantityGrams math working unchanged
+// everywhere else the Food is used (search results, basket, etc).
+async function createEstimatedFood(
+  source: 'ai_estimate' | 'voice_estimate',
+  item: EstimatedItem,
+  fallbackName: string
+) {
+  const grams = Math.max(1, Math.round(item.estimatedGrams) || 1);
+  const _id = new Types.ObjectId();
+  const food = await FoodModel.create({
+    _id,
+    source,
+    sourceId: _id.toString(),
+    name: item.name.trim() || fallbackName,
+    kcal: (item.kcal / grams) * 100,
+    proteinG: (item.proteinG / grams) * 100,
+    carbsG: (item.carbsG / grams) * 100,
+    fatG: (item.fatG / grams) * 100,
+  });
+  return { food, estimatedGrams: grams };
+}
+
 function formatSet(s: {
   weightKg?: number | null;
   reps?: number | null;
@@ -189,48 +237,67 @@ aiRouter.post('/estimate-food', async (req, res) => {
         },
       ],
       output_config: {
+        format: { type: 'json_schema', schema: ESTIMATED_ITEM_SCHEMA },
+      },
+    });
+    const text = message.content.find((b) => b.type === 'text')?.text ?? '{}';
+    const parsed = JSON.parse(text) as EstimatedItem;
+    const { food, estimatedGrams } = await createEstimatedFood('ai_estimate', parsed, 'AI-arvioitu annos');
+    res.json({ food, estimatedGrams });
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: 'Kuva-arvio epäonnistui' });
+  }
+});
+
+// Parses a spoken description of what was eaten ("kaksi munaa ja
+// paahtoleipää") into one or more food items with estimated quantities and
+// nutrition — the transcript comes from the browser's own speech
+// recognition (see client/src/utils/speech.ts), so this endpoint only ever
+// receives text, never audio.
+aiRouter.post('/parse-voice-food', async (req, res) => {
+  const { transcript } = req.body ?? {};
+  if (typeof transcript !== 'string' || !transcript.trim()) {
+    return res.status(400).json({ error: 'transcript is required' });
+  }
+  const client = getClient();
+  if (!client) return res.status(500).json({ error: 'AI-ominaisuus ei ole käytössä (API-avain puuttuu)' });
+
+  try {
+    const message = await client.messages.create({
+      model: MODEL,
+      max_tokens: 1000,
+      thinking: { type: 'disabled' },
+      system:
+        'Olet ravitsemusavustaja. Käyttäjä sanoo ääneen mitä söi tai joi. Pilko kuvaus yksittäisiksi ruoka-aineiksi ' +
+        'tai annoksiksi. Arvioi kullekin paino grammoina ja koko kyseisen määrän ravintosisältö (kcal, proteiini, ' +
+        'hiilihydraatit, rasva) — ei per 100g, vaan juuri sille määrälle jonka käyttäjä mainitsi. Jos käyttäjä ' +
+        'mainitsee kappalemäärän (esim. "kaksi munaa"), käytä sitä. Anna paras arvauksesi vaikka et olisi varma; ' +
+        'tämä on aina vain arvio jota käyttäjä voi säätää jälkikäteen.',
+      messages: [{ role: 'user', content: transcript.trim() }],
+      output_config: {
         format: {
           type: 'json_schema',
           schema: {
             type: 'object',
-            properties: {
-              name: { type: 'string' },
-              estimatedGrams: { type: 'number' },
-              kcal: { type: 'number' },
-              proteinG: { type: 'number' },
-              carbsG: { type: 'number' },
-              fatG: { type: 'number' },
-            },
-            required: ['name', 'estimatedGrams', 'kcal', 'proteinG', 'carbsG', 'fatG'],
+            properties: { items: { type: 'array', items: ESTIMATED_ITEM_SCHEMA } },
+            required: ['items'],
             additionalProperties: false,
           },
         },
       },
     });
     const text = message.content.find((b) => b.type === 'text')?.text ?? '{}';
-    const parsed = JSON.parse(text) as {
-      name: string;
-      estimatedGrams: number;
-      kcal: number;
-      proteinG: number;
-      carbsG: number;
-      fatG: number;
-    };
-    const grams = Math.max(1, Math.round(parsed.estimatedGrams) || 1);
-    const _id = new Types.ObjectId();
-    const food = await FoodModel.create({
-      _id,
-      source: 'ai_estimate',
-      sourceId: _id.toString(),
-      name: parsed.name.trim() || 'AI-arvioitu annos',
-      kcal: (parsed.kcal / grams) * 100,
-      proteinG: (parsed.proteinG / grams) * 100,
-      carbsG: (parsed.carbsG / grams) * 100,
-      fatG: (parsed.fatG / grams) * 100,
-    });
-    res.json({ food, estimatedGrams: grams });
+    const parsed = JSON.parse(text) as { items: EstimatedItem[] };
+    if (parsed.items.length === 0) {
+      return res.status(422).json({ error: 'Puheesta ei tunnistettu ruokaa' });
+    }
+    const items = await Promise.all(
+      parsed.items.map((item) => createEstimatedFood('voice_estimate', item, 'Puheella kirjattu'))
+    );
+    res.json({ items });
   } catch (err) {
     console.error(err);
-    res.status(502).json({ error: 'Kuva-arvio epäonnistui' });
+    res.status(502).json({ error: 'Puhekirjaus epäonnistui' });
   }
 });
