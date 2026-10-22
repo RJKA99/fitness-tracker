@@ -56,12 +56,17 @@ aiRouter.post('/progress-insight', async (req, res) => {
   try {
     const message = await client.messages.create({
       model: MODEL,
-      max_tokens: 300,
+      // Generous ceiling, not a target length — the system prompt asks for a
+      // short answer by default, but with a lot of history there can be more
+      // to say, and a hard cap here would silently truncate mid-sentence
+      // instead of letting the model finish on its own (stop_reason "end_turn").
+      max_tokens: 800,
       thinking: { type: 'disabled' },
       system:
-        'Olet treeniapuri. Saat yhden liikkeen treenihistorian. Kirjoita 2-4 virkkeen pituinen, suomenkielinen, ' +
-        'ytimekäs analyysi kehityksestä: mikä kehittyy, mikä junnaa, ja yksi käytännön vinkki. Ei tervehdyksiä, ' +
-        'ei listauksia, pelkkä leipäteksti.',
+        'Olet treeniapuri. Saat yhden liikkeen treenihistorian. Kirjoita suomenkielinen analyysi kehityksestä: ' +
+        'mikä kehittyy, mikä junnaa, ja yksi käytännön vinkki. Pidä vastaus ytimekkäänä (muutama virke) kun ' +
+        'historia on lyhyt, mutta jos dataa ja huomionarvoisia asioita on paljon, käytä tarvittaessa enemmän tilaa ' +
+        '— älä jätä mitään kesken vain lyhyyden vuoksi. Ei tervehdyksiä, ei listauksia, pelkkä leipäteksti.',
       messages: [
         {
           role: 'user',

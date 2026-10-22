@@ -22,6 +22,8 @@ export function ProgressPage() {
   const [insight, setInsight] = useState<string | null>(null);
   const [insightError, setInsightError] = useState<string | null>(null);
   const [loadingInsight, setLoadingInsight] = useState(false);
+  const [insightExpanded, setInsightExpanded] = useState(false);
+  const INSIGHT_PREVIEW_CHARS = 220;
 
   useEffect(() => {
     apiFetch<{ exercises: Exercise[] }>('/exercises').then((res) => {
@@ -41,6 +43,7 @@ export function ProgressPage() {
     if (!exerciseId) return;
     setInsight(null);
     setInsightError(null);
+    setInsightExpanded(false);
     setLoadingHistory(true);
     apiFetch<{ history: ExerciseHistoryPoint[] }>(`/workouts/history?exerciseId=${exerciseId}`)
       .then((res) => setHistory(res.history))
@@ -60,6 +63,7 @@ export function ProgressPage() {
     if (!exerciseId || loadingInsight) return;
     setLoadingInsight(true);
     setInsightError(null);
+    setInsightExpanded(false);
     try {
       const res = await apiFetch<{ insight: string }>('/ai/progress-insight', {
         method: 'POST',
@@ -140,7 +144,17 @@ export function ProgressPage() {
           {insightError && <p className="mb-4 text-sm text-red-400">{insightError}</p>}
           {insight && (
             <div className="mb-4 rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
-              <p className="text-sm text-slate-200">{insight}</p>
+              <p className={`whitespace-pre-line text-sm text-slate-200 ${!insightExpanded ? 'line-clamp-4' : ''}`}>
+                {insight}
+              </p>
+              {insight.length > INSIGHT_PREVIEW_CHARS && (
+                <button
+                  onClick={() => setInsightExpanded((v) => !v)}
+                  className="mt-2 text-xs font-medium text-emerald-400 hover:text-emerald-300"
+                >
+                  {insightExpanded ? 'Näytä vähemmän' : 'Lue lisää'}
+                </button>
+              )}
             </div>
           )}
         </>
