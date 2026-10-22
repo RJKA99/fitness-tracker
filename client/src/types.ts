@@ -70,14 +70,17 @@ export interface WorkoutTemplate {
   exerciseIds: string[];
 }
 
-export type FoodSource = 'fineli' | 'openfoodfacts' | 'manual';
+export type FoodSource = 'fineli' | 'openfoodfacts' | 'manual' | 'ai_estimate';
 
 export interface Food {
   _id: string;
   source: FoodSource;
   sourceId: string;
   barcode?: string;
+  brand?: string;
   isFavorite?: boolean;
+  unitWeightG?: number;
+  unitLabel?: string;
   name: string;
   kcal: number;
   proteinG: number;

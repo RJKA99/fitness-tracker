@@ -4,11 +4,14 @@ import { Types } from 'mongoose';
 import { requireAuth } from '../middleware/auth.js';
 import { WorkoutModel } from '../models/Workout.js';
 import { ExerciseModel } from '../models/Exercise.js';
+import { FoodModel } from '../models/Food.js';
 
 export const aiRouter = Router();
 aiRouter.use(requireAuth);
 
 const MODEL = 'claude-sonnet-5';
+const IMAGE_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+type ImageMediaType = (typeof IMAGE_MEDIA_TYPES)[number];
 
 function getClient(): Anthropic | null {
   if (!process.env.ANTHROPIC_API_KEY) return null;
@@ -146,5 +149,88 @@ aiRouter.post('/suggest-workout', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(502).json({ error: 'Ehdotus epäonnistui' });
+  }
+});
+
+// Estimates a plate/meal's nutrition from a photo — mainly for food that has
+// no barcode or dataset entry at all, like a buffet lunch. The model's
+// estimate is for the whole visible portion, not per 100g like the rest of
+// the Food schema, so it's rescaled by the model's own grams estimate before
+// saving — that keeps the normal per-100g×quantityGrams math working
+// unchanged everywhere else the Food is used (search results, basket, etc).
+aiRouter.post('/estimate-food', async (req, res) => {
+  const { imageBase64, mediaType } = req.body ?? {};
+  if (typeof imageBase64 !== 'string' || !imageBase64) {
+    return res.status(400).json({ error: 'imageBase64 is required' });
+  }
+  if (typeof mediaType !== 'string' || !IMAGE_MEDIA_TYPES.includes(mediaType as ImageMediaType)) {
+    return res.status(400).json({ error: `mediaType must be one of: ${IMAGE_MEDIA_TYPES.join(', ')}` });
+  }
+  const client = getClient();
+  if (!client) return res.status(500).json({ error: 'AI-ominaisuus ei ole käytössä (API-avain puuttuu)' });
+
+  try {
+    const message = await client.messages.create({
+      model: MODEL,
+      max_tokens: 500,
+      thinking: { type: 'disabled' },
+      system:
+        'Olet ravitsemusarvioija. Saat kuvan annoksesta tai lautasesta. Arvioi näkymän perusteella koko annoksen ' +
+        'paino grammoina ja koko annoksen ravintosisältö (kcal, proteiini, hiilihydraatit, rasva) — ei per 100g, ' +
+        'vaan juuri tälle näkyvälle annokselle kokonaisuudessaan. Anna paras arvauksesi vaikka et olisi täysin ' +
+        'varma; tämä on aina vain arvio käyttäjälle, joka voi itse säätää annoksen kokoa jälkikäteen.',
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType as ImageMediaType, data: imageBase64 } },
+            { type: 'text', text: 'Arvioi tämän annoksen ravintosisältö.' },
+          ],
+        },
+      ],
+      output_config: {
+        format: {
+          type: 'json_schema',
+          schema: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              estimatedGrams: { type: 'number' },
+              kcal: { type: 'number' },
+              proteinG: { type: 'number' },
+              carbsG: { type: 'number' },
+              fatG: { type: 'number' },
+            },
+            required: ['name', 'estimatedGrams', 'kcal', 'proteinG', 'carbsG', 'fatG'],
+            additionalProperties: false,
+          },
+        },
+      },
+    });
+    const text = message.content.find((b) => b.type === 'text')?.text ?? '{}';
+    const parsed = JSON.parse(text) as {
+      name: string;
+      estimatedGrams: number;
+      kcal: number;
+      proteinG: number;
+      carbsG: number;
+      fatG: number;
+    };
+    const grams = Math.max(1, Math.round(parsed.estimatedGrams) || 1);
+    const _id = new Types.ObjectId();
+    const food = await FoodModel.create({
+      _id,
+      source: 'ai_estimate',
+      sourceId: _id.toString(),
+      name: parsed.name.trim() || 'AI-arvioitu annos',
+      kcal: (parsed.kcal / grams) * 100,
+      proteinG: (parsed.proteinG / grams) * 100,
+      carbsG: (parsed.carbsG / grams) * 100,
+      fatG: (parsed.fatG / grams) * 100,
+    });
+    res.json({ food, estimatedGrams: grams });
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: 'Kuva-arvio epäonnistui' });
   }
 });

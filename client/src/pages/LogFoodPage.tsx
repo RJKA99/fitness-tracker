@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiError } from '../api/client';
 import { Layout } from '../components/Layout';
 import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
 import { todayIso } from '../utils/dates';
+import { resizeImageToJpegBase64 } from '../utils/image';
 import type { Food, FoodEntry, MealTemplate, MealTemplateItem } from '../types';
 
 // A basket item is persisted as a real FoodEntry the moment it's added (see
@@ -126,12 +127,45 @@ export function LogFoodPage() {
   const [manualProtein, setManualProtein] = useState('');
   const [manualCarbs, setManualCarbs] = useState('');
   const [manualFat, setManualFat] = useState('');
+  const [manualUnitLabel, setManualUnitLabel] = useState('');
+  const [manualUnitWeight, setManualUnitWeight] = useState('');
   const [creatingFood, setCreatingFood] = useState(false);
   const [togglingFavorite, setTogglingFavorite] = useState(false);
   const [addingToBasket, setAddingToBasket] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
+  const [estimatingPhoto, setEstimatingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  // "Log by piece" — only relevant for foods with unitWeightG set (see
+  // toggleQuantityMode below). unitCount is kept separate from `grams` so
+  // switching back to unit mode doesn't lose the last-entered piece count.
+  const [quantityMode, setQuantityMode] = useState<'grams' | 'units'>('grams');
+  const [unitCount, setUnitCount] = useState(1);
+  const [editingUnitWeight, setEditingUnitWeight] = useState(false);
+  const [unitWeightInput, setUnitWeightInput] = useState('');
+  const [unitLabelInput, setUnitLabelInput] = useState('');
+  const [savingUnitWeight, setSavingUnitWeight] = useState(false);
+
   const idle = !selected && !scanning && manualBarcode === null && !manualFoodForm;
+
+  // Re-initialize the quantity entry whenever a *different* food becomes
+  // selected — defaults to "1 kpl" when the food has a unit weight, grams
+  // otherwise. Keyed on _id (not the whole object) so it doesn't re-fire
+  // when e.g. toggleFavorite or saveUnitWeight replace `selected` with an
+  // updated copy of the same food.
+  useEffect(() => {
+    setEditingUnitWeight(false);
+    if (selected?.unitWeightG) {
+      setQuantityMode('units');
+      setUnitCount(1);
+      setGrams(Math.round(selected.unitWeightG));
+    } else {
+      setQuantityMode('grams');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?._id]);
 
   async function loadToday() {
     const today = todayIso();
@@ -181,6 +215,27 @@ export function LogFoodPage() {
     }
   }
 
+  async function handlePhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // lets the same file be picked again later
+    if (!file || estimatingPhoto) return;
+    setEstimatingPhoto(true);
+    setPhotoError(null);
+    try {
+      const imageBase64 = await resizeImageToJpegBase64(file);
+      const res = await apiFetch<{ food: Food; estimatedGrams: number }>('/ai/estimate-food', {
+        method: 'POST',
+        body: JSON.stringify({ imageBase64, mediaType: 'image/jpeg' }),
+      });
+      setSelected(res.food);
+      setGrams(res.estimatedGrams);
+    } catch (err) {
+      setPhotoError(err instanceof ApiError ? err.message : 'Kuva-arvio epäonnistui');
+    } finally {
+      setEstimatingPhoto(false);
+    }
+  }
+
   async function handleBarcodeDetected(code: string) {
     setScanning(false);
     await lookupBarcode(code);
@@ -194,9 +249,18 @@ export function LogFoodPage() {
       const proteinG = Number(manualProtein);
       const carbsG = Number(manualCarbs);
       const fatG = Number(manualFat);
+      const unitWeightG = manualUnitWeight.trim() ? Number(manualUnitWeight) : undefined;
+      const unitLabel = manualUnitLabel.trim() || undefined;
       const res = await apiFetch<{ food: Food }>('/foods', {
         method: 'POST',
-        body: JSON.stringify({ name: manualName.trim(), kcal, proteinG, carbsG, fatG }),
+        body: JSON.stringify({
+          name: manualName.trim(),
+          kcal,
+          proteinG,
+          carbsG,
+          fatG,
+          ...(unitWeightG && unitLabel ? { unitWeightG, unitLabel } : {}),
+        }),
       });
       setSelected(res.food);
       setManualFoodForm(false);
@@ -205,9 +269,46 @@ export function LogFoodPage() {
       setManualProtein('');
       setManualCarbs('');
       setManualFat('');
+      setManualUnitLabel('');
+      setManualUnitWeight('');
     } finally {
       setCreatingFood(false);
     }
+  }
+
+  async function saveUnitWeight() {
+    if (!selected || savingUnitWeight) return;
+    const weight = Number(unitWeightInput);
+    if (!weight || weight <= 0 || !unitLabelInput.trim()) return;
+    setSavingUnitWeight(true);
+    try {
+      const res = await apiFetch<{ food: Food }>(`/foods/${selected._id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ unitWeightG: weight, unitLabel: unitLabelInput.trim() }),
+      });
+      setSelected(res.food);
+      setQuantityMode('units');
+      setUnitCount(1);
+      setGrams(Math.round(weight));
+      setEditingUnitWeight(false);
+    } finally {
+      setSavingUnitWeight(false);
+    }
+  }
+
+  function toggleQuantityMode(mode: 'grams' | 'units') {
+    if (!selected?.unitWeightG) return;
+    setQuantityMode(mode);
+    if (mode === 'units') {
+      const count = Math.max(1, Math.round(grams / selected.unitWeightG));
+      setUnitCount(count);
+      setGrams(Math.round(count * selected.unitWeightG));
+    }
+  }
+
+  function updateUnitCount(count: number) {
+    setUnitCount(count);
+    if (selected?.unitWeightG) setGrams(Math.round(count * selected.unitWeightG));
   }
 
   async function toggleFavorite() {
@@ -461,6 +562,23 @@ export function LogFoodPage() {
               className={inputClass}
             />
           </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="text"
+              placeholder="Yksikkö (esim. kananmuna)"
+              value={manualUnitLabel}
+              onChange={(e) => setManualUnitLabel(e.target.value)}
+              className={inputClass}
+            />
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder="g / kpl (valinnainen)"
+              value={manualUnitWeight}
+              onChange={(e) => setManualUnitWeight(e.target.value)}
+              className={inputClass}
+            />
+          </div>
           <div className="flex gap-2">
             <button
               onClick={() => setManualFoodForm(false)}
@@ -498,8 +616,24 @@ export function LogFoodPage() {
             >
               📷
             </button>
+            <button
+              onClick={() => photoInputRef.current?.click()}
+              disabled={estimatingPhoto}
+              className="shrink-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white transition hover:border-white/20 disabled:opacity-50"
+              title="Arvioi annos kuvasta tekoälyllä"
+            >
+              {estimatingPhoto ? '…' : '📸'}
+            </button>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handlePhotoSelected}
+              className="hidden"
+            />
           </div>
-          <div className="mb-3 flex gap-4 text-xs">
+          <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
             <button onClick={() => setManualBarcode('')} className="text-emerald-400">
               Syötä EAN käsin
             </button>
@@ -507,6 +641,8 @@ export function LogFoodPage() {
               + Lisää ruoka-aine käsin
             </button>
           </div>
+          {estimatingPhoto && <p className="mb-2 text-sm text-slate-400">✨ Analysoidaan kuvaa...</p>}
+          {photoError && <p className="mb-2 text-sm text-red-400">{photoError}</p>}
           {scanError && <p className="mb-2 text-sm text-red-400">{scanError}</p>}
 
           {query.trim() === '' && templates.length > 0 && (
@@ -562,22 +698,106 @@ export function LogFoodPage() {
       {selected && (
         <div className="rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-medium text-white">{selected.name}</span>
+            <div>
+              <span className="font-medium text-white">{selected.name}</span>
+              {selected.brand && <span className="ml-1.5 text-xs text-slate-400">· {selected.brand}</span>}
+            </div>
             <button onClick={toggleFavorite} disabled={togglingFavorite} className="text-lg disabled:opacity-50">
               {selected.isFavorite ? '⭐' : '☆'}
             </button>
           </div>
+          {selected.source === 'ai_estimate' && (
+            <p className="mb-3 text-xs text-amber-400">
+              ✨ Tekoälyn arvio kuvasta — tarkista ja säädä grammamäärää tarpeen mukaan.
+            </p>
+          )}
+
+          {editingUnitWeight ? (
+            <div className="mb-3 flex items-end gap-1.5 rounded-lg border border-white/10 bg-white/5 p-2.5">
+              <input
+                type="text"
+                placeholder="Yksikkö (esim. kananmuna)"
+                value={unitLabelInput}
+                onChange={(e) => setUnitLabelInput(e.target.value)}
+                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white outline-none focus:border-emerald-500/60"
+              />
+              <input
+                type="number"
+                inputMode="decimal"
+                placeholder="g / kpl"
+                value={unitWeightInput}
+                onChange={(e) => setUnitWeightInput(e.target.value)}
+                className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-emerald-500/60"
+              />
+              <button
+                onClick={saveUnitWeight}
+                disabled={savingUnitWeight}
+                className="rounded-lg bg-emerald-500 px-2.5 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
+              >
+                ✓
+              </button>
+              <button
+                onClick={() => setEditingUnitWeight(false)}
+                className="rounded-lg bg-white/10 px-2.5 py-1.5 text-sm text-slate-300"
+              >
+                ✕
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => {
+                setUnitLabelInput(selected.unitLabel ?? '');
+                setUnitWeightInput(selected.unitWeightG ? String(selected.unitWeightG) : '');
+                setEditingUnitWeight(true);
+              }}
+              className="mb-3 text-xs text-emerald-400"
+            >
+              {selected.unitWeightG
+                ? `✏️ ${selected.unitLabel ?? 'kpl'}-paino: ${selected.unitWeightG} g`
+                : '+ Aseta kpl-paino (esim. kananmuna)'}
+            </button>
+          )}
+
           <div className="mb-4 flex items-center gap-2">
-            <input
-              type="number"
-              inputMode="decimal"
-              value={grams}
-              onChange={(e) => setGrams(Number(e.target.value))}
-              className="w-24 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
-            />
-            <span className="text-slate-400">g</span>
+            {selected.unitWeightG && (
+              <div className="flex overflow-hidden rounded-lg border border-white/10 text-xs">
+                <button
+                  onClick={() => toggleQuantityMode('units')}
+                  className={`px-2 py-1.5 ${quantityMode === 'units' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'}`}
+                >
+                  {selected.unitLabel ?? 'kpl'}
+                </button>
+                <button
+                  onClick={() => toggleQuantityMode('grams')}
+                  className={`px-2 py-1.5 ${quantityMode === 'grams' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'}`}
+                >
+                  g
+                </button>
+              </div>
+            )}
+            {quantityMode === 'units' && selected.unitWeightG ? (
+              <input
+                type="number"
+                inputMode="decimal"
+                value={unitCount}
+                onChange={(e) => updateUnitCount(Number(e.target.value))}
+                className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
+              />
+            ) : (
+              <input
+                type="number"
+                inputMode="decimal"
+                value={grams}
+                onChange={(e) => setGrams(Number(e.target.value))}
+                className="w-24 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
+              />
+            )}
+            {!(quantityMode === 'units' && selected.unitWeightG) && <span className="text-slate-400">g</span>}
             <span className="ml-auto text-sm text-slate-400">{Math.round((selected.kcal * grams) / 100)} kcal</span>
           </div>
+          {quantityMode === 'units' && selected.unitWeightG && (
+            <p className="-mt-2 mb-4 text-xs text-slate-500">≈ {grams} g</p>
+          )}
           <div className="flex gap-2">
             <button
               onClick={() => setSelected(null)}

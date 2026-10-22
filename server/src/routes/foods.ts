@@ -20,6 +20,23 @@ foodsRouter.get('/favorites', async (_req, res) => {
   res.json({ foods });
 });
 
+// Validates the optional "log by piece" fields shared by POST / and
+// PATCH /:id — both must be present together (a unit weight without a label
+// is just as unusable as a label without a weight), or both absent.
+function parseUnitFields(
+  body: Record<string, unknown>
+): { ok: true; value: { unitWeightG?: number; unitLabel?: string } } | { ok: false; error: string } {
+  const { unitWeightG, unitLabel } = body;
+  if (unitWeightG === undefined && unitLabel === undefined) return { ok: true, value: {} };
+  if (typeof unitWeightG !== 'number' || unitWeightG <= 0) {
+    return { ok: false, error: 'unitWeightG must be a positive number' };
+  }
+  if (typeof unitLabel !== 'string' || !unitLabel.trim()) {
+    return { ok: false, error: 'unitLabel is required when unitWeightG is set' };
+  }
+  return { ok: true, value: { unitWeightG, unitLabel: unitLabel.trim() } };
+}
+
 // Creates a food entirely by hand, for anything neither Fineli nor Open
 // Food Facts has.
 foodsRouter.post('/', async (req, res) => {
@@ -31,6 +48,9 @@ foodsRouter.post('/', async (req, res) => {
   ) {
     return res.status(400).json({ error: 'name, kcal, proteinG, carbsG and fatG are required' });
   }
+  const unitFields = parseUnitFields(req.body ?? {});
+  if (!unitFields.ok) return res.status(400).json({ error: unitFields.error });
+
   const _id = new Types.ObjectId();
   const food = await FoodModel.create({
     _id,
@@ -41,16 +61,26 @@ foodsRouter.post('/', async (req, res) => {
     proteinG,
     carbsG,
     fatG,
+    ...unitFields.value,
   });
   res.status(201).json({ food });
 });
 
 foodsRouter.patch('/:id', async (req, res) => {
   const { isFavorite } = req.body ?? {};
-  if (typeof isFavorite !== 'boolean') {
-    return res.status(400).json({ error: 'isFavorite (boolean) is required' });
+  const unitFields = parseUnitFields(req.body ?? {});
+  if (!unitFields.ok) return res.status(400).json({ error: unitFields.error });
+  if (isFavorite !== undefined && typeof isFavorite !== 'boolean') {
+    return res.status(400).json({ error: 'isFavorite must be a boolean' });
   }
-  const food = await FoodModel.findByIdAndUpdate(req.params.id, { isFavorite }, { new: true });
+  if (isFavorite === undefined && Object.keys(unitFields.value).length === 0) {
+    return res.status(400).json({ error: 'isFavorite or unitWeightG/unitLabel is required' });
+  }
+  const food = await FoodModel.findByIdAndUpdate(
+    req.params.id,
+    { ...(isFavorite !== undefined ? { isFavorite } : {}), ...unitFields.value },
+    { new: true }
+  );
   if (!food) return res.status(404).json({ error: 'Food not found' });
   res.json({ food });
 });
@@ -92,12 +122,12 @@ foodsRouter.get('/barcode/:code', async (req, res) => {
   if (existing) return res.json({ food: existing });
 
   const offRes = await fetch(
-    `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,nutriments`,
+    `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,nutriments,brands`,
     { headers: { 'User-Agent': OFF_USER_AGENT } }
   );
   const offData = (await offRes.json()) as {
     status?: number;
-    product?: { product_name?: string; nutriments?: Record<string, number> };
+    product?: { product_name?: string; nutriments?: Record<string, number>; brands?: string };
   };
 
   if (!offData.product || offData.status === 0) {
@@ -105,12 +135,17 @@ foodsRouter.get('/barcode/:code', async (req, res) => {
   }
 
   const n = offData.product.nutriments ?? {};
+  // OFF's "brands" field is often a comma-separated list (parent company
+  // plus sub-brands) — the first entry is the one shoppers actually
+  // recognize on the package, e.g. "Valio,Some Other Co".
+  const brand = offData.product.brands?.split(',')[0]?.trim() || undefined;
   const food = await FoodModel.findOneAndUpdate(
     { barcode: code },
     {
       source: 'openfoodfacts',
       sourceId: code,
       barcode: code,
+      ...(brand ? { brand } : {}),
       name: offData.product.product_name?.trim() || `Tuntematon tuote (${code})`,
       kcal: n['energy-kcal_100g'] ?? 0,
       proteinG: n['proteins_100g'] ?? 0,

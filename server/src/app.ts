@@ -18,7 +18,9 @@ import { getDb } from './db.js';
 export const app = express();
 
 app.set('trust proxy', 1);
-app.use(express.json());
+// 4mb (not the default 100kb) to fit the base64-encoded food-photo uploads
+// used by /api/ai/estimate-food — stays under Vercel's serverless body ceiling.
+app.use(express.json({ limit: '4mb' }));
 app.use(cookieParser());
 
 // Defense-in-depth headers: no embedding (clickjacking), no MIME sniffing,
