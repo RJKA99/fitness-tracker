@@ -4,7 +4,7 @@ import { apiFetch } from '../api/client';
 import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
 import { formatDate } from '../utils/dates';
-import type { Exercise, Workout, WorkoutEntry } from '../types';
+import type { Exercise, NewRecord, Workout, WorkoutEntry } from '../types';
 
 export function StartWorkoutPage() {
   const { id } = useParams<{ id: string }>();
@@ -21,11 +21,11 @@ export function StartWorkoutPage() {
   }, [id]);
 
   async function finish(entries: WorkoutEntry[]) {
-    await apiFetch(`/workouts/${id}`, {
+    const res = await apiFetch<{ workout: Workout; newRecords: NewRecord[] }>(`/workouts/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ entries, status: 'done' }),
     });
-    navigate('/', { replace: true });
+    navigate('/', { replace: true, state: { newRecords: res.newRecords } });
   }
 
   // Saves sets/reps as the user fills them in, without touching `status` —

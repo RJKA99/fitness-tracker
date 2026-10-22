@@ -27,6 +27,57 @@ export function startOfMonthIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 }
 
+function localIso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// The Monday-start week a given local date falls in, as that Monday's iso.
+export function mondayOfIso(dateIso: string): string {
+  const d = new Date(`${dateIso}T00:00:00`);
+  const mondayOffset = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - mondayOffset);
+  return localIso(d);
+}
+
+// Consecutive-day streak ending "today" — a day without an entry yet (today
+// itself) doesn't break the streak, since there's still time left to log it;
+// the streak only actually breaks once a day passes with nothing logged.
+export function computeDayStreak(presentDates: Set<string>, todayIsoValue: string): number {
+  let cursor = new Date(`${todayIsoValue}T00:00:00`);
+  let iso = localIso(cursor);
+  if (!presentDates.has(iso)) {
+    cursor.setDate(cursor.getDate() - 1);
+    iso = localIso(cursor);
+  }
+  let streak = 0;
+  while (presentDates.has(iso)) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+    iso = localIso(cursor);
+  }
+  return streak;
+}
+
+// Same idea as computeDayStreak but per Monday-start week — the current,
+// still-in-progress week doesn't break the streak if it's simply empty so
+// far.
+export function computeWeekStreak(presentWeekStarts: Set<string>, todayIsoValue: string): number {
+  let weekIso = mondayOfIso(todayIsoValue);
+  if (!presentWeekStarts.has(weekIso)) {
+    const d = new Date(`${weekIso}T00:00:00`);
+    d.setDate(d.getDate() - 7);
+    weekIso = localIso(d);
+  }
+  let streak = 0;
+  while (presentWeekStarts.has(weekIso)) {
+    streak++;
+    const d = new Date(`${weekIso}T00:00:00`);
+    d.setDate(d.getDate() - 7);
+    weekIso = localIso(d);
+  }
+  return streak;
+}
+
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric', year: 'numeric' });
 }

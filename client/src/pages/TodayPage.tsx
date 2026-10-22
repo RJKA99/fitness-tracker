@@ -1,16 +1,29 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { WeightCard } from '../components/WeightCard';
 import { StepsCard } from '../components/StepsCard';
 import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
-import { relativeDayLabel, startOfMonthIso, startOfWeekIso, todayIso } from '../utils/dates';
-import type { ApiKeySummary, FoodEntry, StepEntry, WeightEntry, Workout } from '../types';
+import {
+  computeDayStreak,
+  computeWeekStreak,
+  mondayOfIso,
+  relativeDayLabel,
+  startOfMonthIso,
+  startOfWeekIso,
+  todayIso,
+} from '../utils/dates';
+import type { ApiKeySummary, FoodEntry, NewRecord, StepEntry, WeightEntry, Workout } from '../types';
+
+// How far back to look when computing streaks — long enough to capture a
+// realistic multi-month streak without pulling someone's entire history.
+const STREAK_WINDOW_DAYS = 370;
 
 export function TodayPage() {
   const { logout } = useAuth();
+  const location = useLocation();
   const [foodEntries, setFoodEntries] = useState<FoodEntry[]>([]);
   const [weight, setWeight] = useState<WeightEntry | null>(null);
   const [steps, setSteps] = useState<StepEntry | null>(null);
@@ -18,6 +31,11 @@ export function TodayPage() {
   const [nextWorkout, setNextWorkout] = useState<Workout | null>(null);
   const [healthConnected, setHealthConnected] = useState(false);
   const [recentWorkouts, setRecentWorkouts] = useState<Workout[]>([]);
+  const [weightStreakDays, setWeightStreakDays] = useState(0);
+  const [workoutStreakWeeks, setWorkoutStreakWeeks] = useState(0);
+  const [newRecords, setNewRecords] = useState<NewRecord[]>(
+    () => (location.state as { newRecords?: NewRecord[] } | null)?.newRecords ?? []
+  );
 
   const today = todayIso();
   const weekStart = startOfWeekIso();
@@ -26,9 +44,17 @@ export function TodayPage() {
   function loadMeasurements() {
     // No `from` bound — if today's weight hasn't been logged yet, this
     // falls back to the most recent prior entry instead of showing nothing.
-    apiFetch<{ weightEntries: WeightEntry[] }>(`/weight-entries?to=${today}`).then((res) =>
-      setWeight(res.weightEntries[0] ?? null)
-    );
+    // The same response also powers the weight-logging streak below, so one
+    // fetch does double duty instead of a second round trip.
+    const streakFrom = new Date();
+    streakFrom.setDate(streakFrom.getDate() - STREAK_WINDOW_DAYS);
+    apiFetch<{ weightEntries: WeightEntry[] }>(
+      `/weight-entries?from=${streakFrom.toISOString().slice(0, 10)}&to=${today}`
+    ).then((res) => {
+      setWeight(res.weightEntries[0] ?? null);
+      const dates = new Set(res.weightEntries.map((e) => e.date.slice(0, 10)));
+      setWeightStreakDays(computeDayStreak(dates, today));
+    });
     apiFetch<{ stepEntries: StepEntry[] }>(`/step-entries?from=${today}&to=${today}`).then((res) =>
       setSteps(res.stepEntries[0] ?? null)
     );
@@ -41,14 +67,21 @@ export function TodayPage() {
     loadMeasurements();
     apiFetch<{ workouts: Workout[] }>(`/workouts?from=${today}&to=${today}`).then((res) => setWorkouts(res.workouts));
     apiFetch<{ workout: Workout | null }>('/workouts/next').then((res) => setNextWorkout(res.workout));
-    // One wide fetch covers both the weekly and monthly "treenejä tehty"
-    // counts below — weekStart can fall in the previous month (e.g. early
-    // in the month, before that month's first Monday), so take whichever
-    // of the two bounds is earlier.
-    const statsFrom = weekStart < monthStart ? weekStart : monthStart;
-    apiFetch<{ workouts: Workout[] }>(`/workouts?from=${statsFrom}&to=${today}`).then((res) =>
-      setRecentWorkouts(res.workouts)
-    );
+    // One wide fetch covers the weekly/monthly "treenejä tehty" counts below
+    // plus the weekly streak — weekStart can fall in the previous month
+    // (e.g. early in the month, before that month's first Monday) and the
+    // streak window is wider still, so take the earliest of the three.
+    const streakFrom = new Date();
+    streakFrom.setDate(streakFrom.getDate() - STREAK_WINDOW_DAYS);
+    const streakFromIso = streakFrom.toISOString().slice(0, 10);
+    const statsFrom = [weekStart, monthStart, streakFromIso].sort()[0];
+    apiFetch<{ workouts: Workout[] }>(`/workouts?from=${statsFrom}&to=${today}`).then((res) => {
+      setRecentWorkouts(res.workouts);
+      const doneWeekStarts = new Set(
+        res.workouts.filter((w) => w.status === 'done').map((w) => mondayOfIso(w.date.slice(0, 10)))
+      );
+      setWorkoutStreakWeeks(computeWeekStreak(doneWeekStarts, today));
+    });
     // An API key existing means the Apple Health Shortcuts sync has been set
     // up (see /profiili) — in that case steps shouldn't default to manual entry.
     apiFetch<{ apiKeys: ApiKeySummary[] }>('/api-keys').then((res) => setHealthConnected(res.apiKeys.length > 0));
@@ -88,7 +121,26 @@ export function TodayPage() {
         </div>
       </div>
 
-      <div className="mb-4 flex gap-3">
+      {newRecords.length > 0 && (
+        <div className="mb-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-sm font-semibold text-amber-300">🎉 Uusi ennätys!</span>
+            <button onClick={() => setNewRecords([])} className="text-xs text-amber-300/70 hover:text-amber-300">
+              Sulje
+            </button>
+          </div>
+          <div className="space-y-0.5">
+            {newRecords.map((r) => (
+              <div key={r.exerciseId} className="text-sm text-slate-200">
+                {r.exerciseName}: {r.value}
+                {r.metric === 'weight' ? ' kg' : ' toistoa'}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mb-3 flex gap-3">
         <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
           <div className="text-xs text-slate-400">📈 Tällä viikolla</div>
           <div className="text-lg font-semibold text-white">{weekWorkoutCount} treeni{weekWorkoutCount === 1 ? '' : 'ä'}</div>
@@ -96,6 +148,21 @@ export function TodayPage() {
         <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
           <div className="text-xs text-slate-400">📈 Tässä kuussa</div>
           <div className="text-lg font-semibold text-white">{monthWorkoutCount} treeni{monthWorkoutCount === 1 ? '' : 'ä'}</div>
+        </div>
+      </div>
+
+      <div className="mb-4 flex gap-3">
+        <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
+          <div className="text-xs text-slate-400">🔥 Treenistriimi</div>
+          <div className="text-lg font-semibold text-white">
+            {workoutStreakWeeks} viikko{workoutStreakWeeks === 1 ? '' : 'a'} putkeen
+          </div>
+        </div>
+        <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
+          <div className="text-xs text-slate-400">⚖️ Painostriimi</div>
+          <div className="text-lg font-semibold text-white">
+            {weightStreakDays} päivä{weightStreakDays === 1 ? '' : 'ä'} putkeen
+          </div>
         </div>
       </div>
 

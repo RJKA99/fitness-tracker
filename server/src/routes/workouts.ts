@@ -1,8 +1,64 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import { requireAuth } from '../middleware/auth.js';
-import { WorkoutModel, WORKOUT_STATUSES } from '../models/Workout.js';
+import { WorkoutModel, WORKOUT_STATUSES, type Workout } from '../models/Workout.js';
+import { ExerciseModel } from '../models/Exercise.js';
 import { isValidDateString, startOfDay } from '../utils/dates.js';
+
+interface NewRecord {
+  exerciseId: string;
+  exerciseName: string;
+  metric: 'weight' | 'reps';
+  value: number;
+}
+
+// Compares this workout's best set per exercise against every other 'done'
+// workout that logged the same exercise, and flags anything that beats the
+// prior best — surfaced as a small celebratory banner on the client. Only
+// strength (weight) and bodyweight (reps) exercises get a record metric;
+// cardio has no single "better" direction (more minutes/kcal isn't
+// necessarily an achievement) so it's skipped.
+async function computeNewRecords(userId: string, workout: Workout & { _id: Types.ObjectId }): Promise<NewRecord[]> {
+  const exerciseIds = workout.entries.map((e) => e.exerciseId.toString());
+  if (exerciseIds.length === 0) return [];
+
+  const [exercises, priorWorkouts] = await Promise.all([
+    ExerciseModel.find({ _id: { $in: exerciseIds } }),
+    WorkoutModel.find({
+      userId,
+      status: 'done',
+      _id: { $ne: workout._id },
+      'entries.exerciseId': { $in: exerciseIds },
+    }),
+  ]);
+  const exerciseById = new Map(exercises.map((e) => [e._id.toString(), e]));
+
+  const records: NewRecord[] = [];
+  for (const entry of workout.entries) {
+    const exerciseId = entry.exerciseId.toString();
+    const exercise = exerciseById.get(exerciseId);
+    if (!exercise) continue;
+    const metric: 'weight' | 'reps' | null =
+      exercise.category === 'bodyweight' ? 'reps' : exercise.category === 'cardio' ? null : 'weight';
+    if (!metric) continue;
+
+    const valueOf = (s: { weightKg?: number | null; reps?: number | null }) =>
+      (metric === 'weight' ? s.weightKg : s.reps) ?? 0;
+    const newMax = Math.max(0, ...entry.sets.map(valueOf));
+    if (newMax <= 0) continue;
+
+    let priorMax = 0;
+    for (const pw of priorWorkouts) {
+      const pe = pw.entries.find((e) => e.exerciseId.toString() === exerciseId);
+      if (!pe) continue;
+      for (const s of pe.sets) priorMax = Math.max(priorMax, valueOf(s));
+    }
+    if (priorMax > 0 && newMax > priorMax) {
+      records.push({ exerciseId, exerciseName: exercise.name, metric, value: newMax });
+    }
+  }
+  return records;
+}
 
 export const workoutsRouter = Router();
 workoutsRouter.use(requireAuth);
@@ -85,6 +141,10 @@ workoutsRouter.patch('/:id', async (req, res) => {
   if (status !== undefined && !WORKOUT_STATUSES.includes(status)) {
     return res.status(400).json({ error: 'invalid status' });
   }
+
+  const existing = await WorkoutModel.findOne({ _id: req.params.id, userId: req.userId }).select('status');
+  if (!existing) return res.status(404).json({ error: 'Workout not found' });
+
   const workout = await WorkoutModel.findOneAndUpdate(
     { _id: req.params.id, userId: req.userId },
     {
@@ -95,7 +155,14 @@ workoutsRouter.patch('/:id', async (req, res) => {
     { new: true }
   );
   if (!workout) return res.status(404).json({ error: 'Workout not found' });
-  res.json({ workout });
+
+  // Only check for PRs on the actual planned->done transition, not on every
+  // edit of an already-finished workout (which would re-flag old numbers
+  // as "new" every time the entries are touched).
+  const newRecords =
+    existing.status !== 'done' && workout.status === 'done' ? await computeNewRecords(req.userId!, workout) : [];
+
+  res.json({ workout, newRecords });
 });
 
 workoutsRouter.delete('/:id', async (req, res) => {

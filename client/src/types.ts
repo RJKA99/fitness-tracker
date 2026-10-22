@@ -64,6 +64,13 @@ export interface ExerciseHistoryPoint {
   sets: WorkoutSet[];
 }
 
+export interface NewRecord {
+  exerciseId: string;
+  exerciseName: string;
+  metric: 'weight' | 'reps';
+  value: number;
+}
+
 export interface WorkoutTemplate {
   _id: string;
   name: string;

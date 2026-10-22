@@ -4,7 +4,7 @@ import { apiFetch } from '../api/client';
 import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
 import { WEEKDAY_LABELS, formatDate, getMonthGrid, monthLabel, todayIso } from '../utils/dates';
-import type { Exercise, Workout, WorkoutEntry } from '../types';
+import type { Exercise, NewRecord, Workout, WorkoutEntry } from '../types';
 
 function dayKey(iso: string): string {
   return iso.slice(0, 10);
@@ -18,6 +18,7 @@ export function CalendarPage() {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [prBanner, setPrBanner] = useState<NewRecord[]>([]);
 
   const grid = useMemo(() => getMonthGrid(year, month), [year, month]);
 
@@ -86,7 +87,11 @@ export function CalendarPage() {
   }
 
   async function markDone(id: string) {
-    await apiFetch(`/workouts/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }) });
+    const res = await apiFetch<{ workout: Workout; newRecords: NewRecord[] }>(`/workouts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'done' }),
+    });
+    setPrBanner(res.newRecords);
     loadWorkouts();
   }
 
@@ -102,6 +107,25 @@ export function CalendarPage() {
       <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-white">
         <span>📅</span> Kalenteri
       </h1>
+
+      {prBanner.length > 0 && (
+        <div className="mb-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-sm font-semibold text-amber-300">🎉 Uusi ennätys!</span>
+            <button onClick={() => setPrBanner([])} className="text-xs text-amber-300/70 hover:text-amber-300">
+              Sulje
+            </button>
+          </div>
+          <div className="space-y-0.5">
+            {prBanner.map((r) => (
+              <div key={r.exerciseId} className="text-sm text-slate-200">
+                {r.exerciseName}: {r.value}
+                {r.metric === 'weight' ? ' kg' : ' toistoa'}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="mb-3 flex items-center justify-between">
         <button onClick={prevMonth} className="rounded-lg bg-white/5 px-3 py-1.5 text-white">
