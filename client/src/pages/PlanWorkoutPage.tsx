@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiFetch } from '../api/client';
+import { apiFetch, ApiError } from '../api/client';
 import { Layout } from '../components/Layout';
 import { todayIso } from '../utils/dates';
 import type { Exercise, WorkoutTemplate } from '../types';
@@ -10,6 +10,7 @@ const CATEGORIES: { value: string; label: string }[] = [
   { value: 'legs', label: 'Jalat' },
   { value: 'core', label: 'Keskivartalo' },
   { value: 'cardio', label: 'Cardio' },
+  { value: 'bodyweight', label: 'Kehonpaino' },
   { value: 'other', label: 'Muu' },
 ];
 
@@ -28,11 +29,18 @@ export function PlanWorkoutPage() {
   const [showNewExercise, setShowNewExercise] = useState(false);
   const [newExerciseName, setNewExerciseName] = useState('');
   const [newExerciseCategory, setNewExerciseCategory] = useState('other');
+  const [creatingExercise, setCreatingExercise] = useState(false);
 
   const [showManage, setShowManage] = useState(false);
   const [saveAsTemplate, setSaveAsTemplate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  const [showAiSuggest, setShowAiSuggest] = useState(false);
+  const [aiGoal, setAiGoal] = useState('');
+  const [suggesting, setSuggesting] = useState(false);
+  const [aiRationale, setAiRationale] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   function loadExercises() {
     apiFetch<{ exercises: Exercise[] }>('/exercises').then((res) => {
@@ -64,16 +72,21 @@ export function PlanWorkoutPage() {
   }
 
   async function createExercise() {
-    if (!newExerciseName.trim()) return;
-    const res = await apiFetch<{ exercise: Exercise }>('/exercises', {
-      method: 'POST',
-      body: JSON.stringify({ name: newExerciseName.trim(), category: newExerciseCategory }),
-    });
-    setExercises((prev) => [...prev, res.exercise].sort((a, b) => a.name.localeCompare(b.name)));
-    setPickExerciseId(res.exercise._id);
-    setSelectedIds((prev) => [...prev, res.exercise._id]);
-    setNewExerciseName('');
-    setShowNewExercise(false);
+    if (!newExerciseName.trim() || creatingExercise) return;
+    setCreatingExercise(true);
+    try {
+      const res = await apiFetch<{ exercise: Exercise }>('/exercises', {
+        method: 'POST',
+        body: JSON.stringify({ name: newExerciseName.trim(), category: newExerciseCategory }),
+      });
+      setExercises((prev) => [...prev, res.exercise].sort((a, b) => a.name.localeCompare(b.name)));
+      setPickExerciseId(res.exercise._id);
+      setSelectedIds((prev) => [...prev, res.exercise._id]);
+      setNewExerciseName('');
+      setShowNewExercise(false);
+    } finally {
+      setCreatingExercise(false);
+    }
   }
 
   async function deleteExercise(id: string) {
@@ -85,6 +98,24 @@ export function PlanWorkoutPage() {
   function applyTemplate(template: WorkoutTemplate) {
     setName(template.name);
     setSelectedIds(template.exerciseIds);
+  }
+
+  async function suggestWorkout() {
+    if (suggesting) return;
+    setSuggesting(true);
+    setAiError(null);
+    try {
+      const res = await apiFetch<{ exerciseIds: string[]; rationale: string }>('/ai/suggest-workout', {
+        method: 'POST',
+        body: JSON.stringify({ goal: aiGoal.trim() || undefined }),
+      });
+      setSelectedIds(res.exerciseIds);
+      setAiRationale(res.rationale);
+    } catch (err) {
+      setAiError(err instanceof ApiError ? err.message : 'Ehdotus epäonnistui');
+    } finally {
+      setSuggesting(false);
+    }
   }
 
   async function save() {
@@ -123,6 +154,42 @@ export function PlanWorkoutPage() {
       <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-white">
         <span>🏋️</span> Suunnittele treeni
       </h1>
+
+      {!showAiSuggest ? (
+        <button
+          onClick={() => setShowAiSuggest(true)}
+          className="mb-4 w-full rounded-xl border border-emerald-500/40 bg-white/5 py-2.5 text-sm font-medium text-emerald-400 transition hover:border-emerald-500/70"
+        >
+          ✨ Ehdota treeni
+        </button>
+      ) : (
+        <div className="mb-4 rounded-2xl border border-emerald-500/40 bg-white/5 p-3">
+          <input
+            type="text"
+            placeholder="Tavoite (valinnainen), esim. ylävartalo"
+            value={aiGoal}
+            onChange={(e) => setAiGoal(e.target.value)}
+            className={`mb-2 ${inputClass}`}
+          />
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowAiSuggest(false)}
+              className="flex-1 rounded-lg border border-white/10 py-2 text-sm text-slate-300"
+            >
+              Peruuta
+            </button>
+            <button
+              onClick={suggestWorkout}
+              disabled={suggesting}
+              className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-medium text-slate-950 disabled:opacity-50"
+            >
+              {suggesting ? 'Ehdotetaan...' : 'Ehdota'}
+            </button>
+          </div>
+          {aiError && <p className="mt-2 text-sm text-red-400">{aiError}</p>}
+          {aiRationale && <p className="mt-2 text-sm text-slate-300">{aiRationale}</p>}
+        </div>
+      )}
 
       {templates.length > 0 && (
         <>
@@ -205,9 +272,10 @@ export function PlanWorkoutPage() {
           </select>
           <button
             onClick={createExercise}
-            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-slate-950"
+            disabled={creatingExercise}
+            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
           >
-            Lisää
+            {creatingExercise ? '...' : 'Lisää'}
           </button>
         </div>
       )}

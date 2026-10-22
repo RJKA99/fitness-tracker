@@ -8,8 +8,11 @@ const CATEGORIES: { value: string; label: string }[] = [
   { value: 'legs', label: 'Jalat' },
   { value: 'core', label: 'Keskivartalo' },
   { value: 'cardio', label: 'Cardio' },
+  { value: 'bodyweight', label: 'Kehonpaino' },
   { value: 'other', label: 'Muu' },
 ];
+
+type SetKind = 'strength' | 'cardio' | 'bodyweight';
 
 export function WorkoutForm({
   exercises,
@@ -26,14 +29,21 @@ export function WorkoutForm({
   onAutosave?: (entries: WorkoutEntry[], opts?: { keepalive?: boolean }) => Promise<void> | void;
   saveLabel: string;
 }) {
-  // Cardio exercises log minutes/kcal instead of weight/reps — look up the
-  // exercise's category to decide which fields a given entry's sets need.
-  function isCardio(exerciseId: string): boolean {
-    return exercises.find((e) => e._id === exerciseId)?.category === 'cardio';
+  // Cardio exercises log minutes/kcal and bodyweight exercises log reps
+  // only (no weight) — look up the exercise's category to decide which
+  // fields a given entry's sets need.
+  function setKind(exerciseId: string): SetKind {
+    const category = exercises.find((e) => e._id === exerciseId)?.category;
+    if (category === 'cardio') return 'cardio';
+    if (category === 'bodyweight') return 'bodyweight';
+    return 'strength';
   }
 
   function defaultSet(exerciseId: string): WorkoutSet {
-    return isCardio(exerciseId) ? { minutes: 0, kcal: 0 } : { weightKg: 0, reps: 0 };
+    const kind = setKind(exerciseId);
+    if (kind === 'cardio') return { minutes: 0, kcal: 0 };
+    if (kind === 'bodyweight') return { reps: 0 };
+    return { weightKg: 0, reps: 0 };
   }
 
   const [entries, setEntries] = useState<WorkoutEntry[]>(
@@ -50,6 +60,7 @@ export function WorkoutForm({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [autosaved, setAutosaved] = useState(false);
+  const [creatingExercise, setCreatingExercise] = useState(false);
 
   // Keep the latest entries reachable from the visibility/pagehide handlers
   // below without re-subscribing them on every keystroke.
@@ -65,6 +76,13 @@ export function WorkoutForm({
   // — otherwise the debounced autosave would fire moments later and
   // overwrite the just-finished workout's entries with an empty array.
   const skipNextAutosave = useRef(false);
+  // Lets the unmount-flush effect below call the latest onAutosave without
+  // depending on it — onAutosave is a fresh closure every parent render
+  // (StartWorkoutPage doesn't memoize it), so depending on it directly
+  // would make the cleanup re-run (and flush) on unrelated re-renders
+  // instead of only on actual unmount.
+  const onAutosaveRef = useRef(onAutosave);
+  onAutosaveRef.current = onAutosave;
 
   // Debounced autosave: persists progress (sets/reps) as the user fills in
   // the workout, so closing the app mid-session doesn't lose anything —
@@ -103,6 +121,21 @@ export function WorkoutForm({
     };
   }, [onAutosave]);
 
+  // Flush on unmount too — switching pages via a React Router link (as
+  // opposed to backgrounding/closing the tab) unmounts this component
+  // without ever firing visibilitychange/pagehide, so without this the
+  // debounced autosave effect's own cleanup (which cancels its pending
+  // timeout on every unmount) would silently drop the last ~1.2s of edits.
+  useEffect(() => {
+    return () => {
+      const autosave = onAutosaveRef.current;
+      if (!autosave) return;
+      if (skipNextAutosave.current) return;
+      if (JSON.stringify(entriesRef.current) === initialEntriesJson.current) return;
+      autosave(entriesRef.current, { keepalive: true });
+    };
+  }, []);
+
   function addEntry() {
     if (!selectedExerciseId) return;
     setEntries((prev) => [...prev, { exerciseId: selectedExerciseId, sets: [defaultSet(selectedExerciseId)] }]);
@@ -135,19 +168,27 @@ export function WorkoutForm({
   }
 
   async function createExercise() {
-    if (!newExerciseName.trim()) return;
-    const res = await apiFetch<{ exercise: Exercise }>('/exercises', {
-      method: 'POST',
-      body: JSON.stringify({ name: newExerciseName.trim(), category: newExerciseCategory }),
-    });
-    onExerciseCreated(res.exercise);
-    setSelectedExerciseId(res.exercise._id);
-    setEntries((prev) => [
-      ...prev,
-      { exerciseId: res.exercise._id, sets: [res.exercise.category === 'cardio' ? { minutes: 0, kcal: 0 } : { weightKg: 0, reps: 0 }] },
-    ]);
-    setNewExerciseName('');
-    setShowNewExercise(false);
+    if (!newExerciseName.trim() || creatingExercise) return;
+    setCreatingExercise(true);
+    try {
+      const res = await apiFetch<{ exercise: Exercise }>('/exercises', {
+        method: 'POST',
+        body: JSON.stringify({ name: newExerciseName.trim(), category: newExerciseCategory }),
+      });
+      onExerciseCreated(res.exercise);
+      setSelectedExerciseId(res.exercise._id);
+      setEntries((prev) => [...prev, { exerciseId: res.exercise._id, sets: [defaultSetForCategory(res.exercise.category)] }]);
+      setNewExerciseName('');
+      setShowNewExercise(false);
+    } finally {
+      setCreatingExercise(false);
+    }
+  }
+
+  function defaultSetForCategory(category: string): WorkoutSet {
+    if (category === 'cardio') return { minutes: 0, kcal: 0 };
+    if (category === 'bodyweight') return { reps: 0 };
+    return { weightKg: 0, reps: 0 };
   }
 
   async function save() {
@@ -215,9 +256,10 @@ export function WorkoutForm({
           </select>
           <button
             onClick={createExercise}
-            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-slate-950"
+            disabled={creatingExercise}
+            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
           >
-            Lisää
+            {creatingExercise ? '...' : 'Lisää'}
           </button>
         </div>
       )}
@@ -232,30 +274,50 @@ export function WorkoutForm({
               </button>
             </div>
             <div className="space-y-2">
-              {entry.sets.map((set, setIdx) =>
-                isCardio(entry.exerciseId) ? (
-                  <div key={setIdx} className="flex items-center gap-2">
-                    <span className="w-5 text-sm text-slate-500">{setIdx + 1}.</span>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      placeholder="min"
-                      value={set.minutes || ''}
-                      onChange={(e) => updateSet(entryIdx, setIdx, 'minutes', Number(e.target.value))}
-                      className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
-                    />
-                    <span className="text-xs text-slate-500">min</span>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      placeholder="kcal"
-                      value={set.kcal || ''}
-                      onChange={(e) => updateSet(entryIdx, setIdx, 'kcal', Number(e.target.value))}
-                      className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
-                    />
-                    <span className="text-xs text-slate-500">kcal</span>
-                  </div>
-                ) : (
+              {entry.sets.map((set, setIdx) => {
+                const kind = setKind(entry.exerciseId);
+                if (kind === 'cardio') {
+                  return (
+                    <div key={setIdx} className="flex items-center gap-2">
+                      <span className="w-5 text-sm text-slate-500">{setIdx + 1}.</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        placeholder="min"
+                        value={set.minutes || ''}
+                        onChange={(e) => updateSet(entryIdx, setIdx, 'minutes', Number(e.target.value))}
+                        className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
+                      />
+                      <span className="text-xs text-slate-500">min</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        placeholder="kcal"
+                        value={set.kcal || ''}
+                        onChange={(e) => updateSet(entryIdx, setIdx, 'kcal', Number(e.target.value))}
+                        className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
+                      />
+                      <span className="text-xs text-slate-500">kcal</span>
+                    </div>
+                  );
+                }
+                if (kind === 'bodyweight') {
+                  return (
+                    <div key={setIdx} className="flex items-center gap-2">
+                      <span className="w-5 text-sm text-slate-500">{setIdx + 1}.</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        placeholder="toistot"
+                        value={set.reps || ''}
+                        onChange={(e) => updateSet(entryIdx, setIdx, 'reps', Number(e.target.value))}
+                        className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
+                      />
+                      <span className="text-xs text-slate-500">toistoa</span>
+                    </div>
+                  );
+                }
+                return (
                   <div key={setIdx} className="flex items-center gap-2">
                     <span className="w-5 text-sm text-slate-500">{setIdx + 1}.</span>
                     <input
@@ -276,8 +338,8 @@ export function WorkoutForm({
                       className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
                     />
                   </div>
-                )
-              )}
+                );
+              })}
             </div>
             <button onClick={() => addSet(entryIdx)} className="mt-2 text-sm text-emerald-400">
               + Lisää sarja

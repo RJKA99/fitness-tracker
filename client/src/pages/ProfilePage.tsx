@@ -28,6 +28,8 @@ export function ProfilePage() {
   const [apiKeys, setApiKeys] = useState<ApiKeySummary[]>([]);
   const [newKeyName, setNewKeyName] = useState('');
   const [createdKey, setCreatedKey] = useState<string | null>(null);
+  const [creatingKey, setCreatingKey] = useState(false);
+  const [revokingKeyId, setRevokingKeyId] = useState<string | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -53,19 +55,30 @@ export function ProfilePage() {
   }, []);
 
   async function createApiKey() {
-    if (!newKeyName.trim()) return;
-    const res = await apiFetch<{ key: string }>('/api-keys', {
-      method: 'POST',
-      body: JSON.stringify({ name: newKeyName.trim() }),
-    });
-    setCreatedKey(res.key);
-    setNewKeyName('');
-    loadApiKeys();
+    if (!newKeyName.trim() || creatingKey) return;
+    setCreatingKey(true);
+    try {
+      const res = await apiFetch<{ key: string }>('/api-keys', {
+        method: 'POST',
+        body: JSON.stringify({ name: newKeyName.trim() }),
+      });
+      setCreatedKey(res.key);
+      setNewKeyName('');
+      loadApiKeys();
+    } finally {
+      setCreatingKey(false);
+    }
   }
 
   async function revokeApiKey(id: string) {
-    await apiFetch(`/api-keys/${id}`, { method: 'DELETE' });
-    loadApiKeys();
+    if (revokingKeyId) return;
+    setRevokingKeyId(id);
+    try {
+      await apiFetch(`/api-keys/${id}`, { method: 'DELETE' });
+      loadApiKeys();
+    } finally {
+      setRevokingKeyId(null);
+    }
   }
 
   async function save(e: React.FormEvent) {
@@ -297,8 +310,12 @@ export function ProfilePage() {
                 {key.keyPrefix}… · {key.lastUsedAt ? `käytetty ${formatDate(key.lastUsedAt)}` : 'ei käytetty'}
               </div>
             </div>
-            <button onClick={() => revokeApiKey(key._id)} className="text-sm text-red-400">
-              Poista
+            <button
+              onClick={() => revokeApiKey(key._id)}
+              disabled={revokingKeyId === key._id}
+              className="text-sm text-red-400 disabled:opacity-50"
+            >
+              {revokingKeyId === key._id ? '...' : 'Poista'}
             </button>
           </div>
         ))}
@@ -314,9 +331,10 @@ export function ProfilePage() {
         />
         <button
           onClick={createApiKey}
-          className="shrink-0 rounded-lg bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
+          disabled={creatingKey}
+          className="shrink-0 rounded-lg bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15 disabled:opacity-50"
         >
-          Luo
+          {creatingKey ? '...' : 'Luo'}
         </button>
       </div>
 

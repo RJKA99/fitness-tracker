@@ -9,6 +9,7 @@ import { StartWorkoutPage } from './pages/StartWorkoutPage';
 import { LogFoodPage } from './pages/LogFoodPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { ProgressPage } from './pages/ProgressPage';
 
 declare const __COMMIT_SHA__: string;
 
@@ -53,6 +54,7 @@ export function App() {
           <Route path="/treeni/:id" element={<StartWorkoutPage />} />
           <Route path="/ruoka" element={<LogFoodPage />} />
           <Route path="/kalenteri" element={<CalendarPage />} />
+          <Route path="/kehitys" element={<ProgressPage />} />
           <Route path="/profiili" element={<ProfilePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

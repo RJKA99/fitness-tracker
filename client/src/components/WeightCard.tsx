@@ -7,9 +7,11 @@ const HISTORY_DAYS = 30;
 
 export function WeightCard({
   weightKg,
+  date,
   onSave,
 }: {
   weightKg: number | null;
+  date: string | null;
   onSave: (value: number) => Promise<void>;
 }) {
   const [mode, setMode] = useState<'view' | 'history' | 'edit'>('view');
@@ -96,9 +98,11 @@ export function WeightCard({
     );
   }
 
+  const isStale = date !== null && date !== todayIso();
+
   return (
     <button onClick={openHistory} className="rounded-2xl border border-white/10 bg-white/5 p-4 text-left transition hover:border-white/20">
-      <div className="text-xs text-slate-400">⚖️ Paino</div>
+      <div className="text-xs text-slate-400">⚖️ Paino{isStale && date ? ` · ${formatDate(date)}` : ''}</div>
       <div className="text-lg font-semibold text-white">{weightKg !== null ? `${weightKg} kg` : '—'}</div>
     </button>
   );

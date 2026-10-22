@@ -6,7 +6,7 @@ import { Layout } from '../components/Layout';
 import { WeightCard } from '../components/WeightCard';
 import { StepsCard } from '../components/StepsCard';
 import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
-import { relativeDayLabel, todayIso } from '../utils/dates';
+import { relativeDayLabel, startOfMonthIso, startOfWeekIso, todayIso } from '../utils/dates';
 import type { ApiKeySummary, FoodEntry, StepEntry, WeightEntry, Workout } from '../types';
 
 export function TodayPage() {
@@ -17,11 +17,16 @@ export function TodayPage() {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [nextWorkout, setNextWorkout] = useState<Workout | null>(null);
   const [healthConnected, setHealthConnected] = useState(false);
+  const [recentWorkouts, setRecentWorkouts] = useState<Workout[]>([]);
 
   const today = todayIso();
+  const weekStart = startOfWeekIso();
+  const monthStart = startOfMonthIso();
 
   function loadMeasurements() {
-    apiFetch<{ weightEntries: WeightEntry[] }>(`/weight-entries?from=${today}&to=${today}`).then((res) =>
+    // No `from` bound — if today's weight hasn't been logged yet, this
+    // falls back to the most recent prior entry instead of showing nothing.
+    apiFetch<{ weightEntries: WeightEntry[] }>(`/weight-entries?to=${today}`).then((res) =>
       setWeight(res.weightEntries[0] ?? null)
     );
     apiFetch<{ stepEntries: StepEntry[] }>(`/step-entries?from=${today}&to=${today}`).then((res) =>
@@ -36,6 +41,14 @@ export function TodayPage() {
     loadMeasurements();
     apiFetch<{ workouts: Workout[] }>(`/workouts?from=${today}&to=${today}`).then((res) => setWorkouts(res.workouts));
     apiFetch<{ workout: Workout | null }>('/workouts/next').then((res) => setNextWorkout(res.workout));
+    // One wide fetch covers both the weekly and monthly "treenejä tehty"
+    // counts below — weekStart can fall in the previous month (e.g. early
+    // in the month, before that month's first Monday), so take whichever
+    // of the two bounds is earlier.
+    const statsFrom = weekStart < monthStart ? weekStart : monthStart;
+    apiFetch<{ workouts: Workout[] }>(`/workouts?from=${statsFrom}&to=${today}`).then((res) =>
+      setRecentWorkouts(res.workouts)
+    );
     // An API key existing means the Apple Health Shortcuts sync has been set
     // up (see /profiili) — in that case steps shouldn't default to manual entry.
     apiFetch<{ apiKeys: ApiKeySummary[] }>('/api-keys').then((res) => setHealthConnected(res.apiKeys.length > 0));
@@ -57,6 +70,10 @@ export function TodayPage() {
   const plannedTodayWorkout = workouts.find((w) => w.status === 'planned') ?? null;
   const nextWorkoutIsToday = nextWorkout?.date.slice(0, 10) === today;
 
+  const doneRecent = recentWorkouts.filter((w) => w.status === 'done');
+  const weekWorkoutCount = doneRecent.filter((w) => w.date.slice(0, 10) >= weekStart).length;
+  const monthWorkoutCount = doneRecent.filter((w) => w.date.slice(0, 10) >= monthStart).length;
+
   return (
     <Layout>
       <div className="mb-6 flex items-center justify-between">
@@ -68,6 +85,17 @@ export function TodayPage() {
           <button onClick={() => logout()} className="text-slate-500 transition hover:text-slate-300">
             Kirjaudu ulos
           </button>
+        </div>
+      </div>
+
+      <div className="mb-4 flex gap-3">
+        <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
+          <div className="text-xs text-slate-400">📈 Tällä viikolla</div>
+          <div className="text-lg font-semibold text-white">{weekWorkoutCount} treeni{weekWorkoutCount === 1 ? '' : 'ä'}</div>
+        </div>
+        <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
+          <div className="text-xs text-slate-400">📈 Tässä kuussa</div>
+          <div className="text-lg font-semibold text-white">{monthWorkoutCount} treeni{monthWorkoutCount === 1 ? '' : 'ä'}</div>
         </div>
       </div>
 
@@ -84,6 +112,7 @@ export function TodayPage() {
       <div className="grid grid-cols-2 gap-3">
         <WeightCard
           weightKg={weight?.weightKg ?? null}
+          date={weight?.date.slice(0, 10) ?? null}
           onSave={async (value) => {
             await apiFetch('/weight-entries', {
               method: 'PUT',

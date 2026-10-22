@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Types } from 'mongoose';
 import { requireAuth } from '../middleware/auth.js';
 import { WorkoutModel, WORKOUT_STATUSES } from '../models/Workout.js';
 import { isValidDateString, startOfDay } from '../utils/dates.js';
@@ -30,6 +31,26 @@ workoutsRouter.get('/next', async (req, res) => {
     date: { $gte: startOfDay(new Date()) },
   }).sort({ date: 1 });
   res.json({ workout: workout ?? null });
+});
+
+// Must come before GET /:id for the same reason as /next above. Powers the
+// /kehitys progress page: one exercise's sets across every logged workout,
+// in chronological order, without shipping whole workout documents.
+workoutsRouter.get('/history', async (req, res) => {
+  const { exerciseId } = req.query;
+  if (typeof exerciseId !== 'string' || !Types.ObjectId.isValid(exerciseId)) {
+    return res.status(400).json({ error: 'exerciseId (valid id) is required' });
+  }
+  const workouts = await WorkoutModel.find({
+    userId: req.userId,
+    status: 'done',
+    'entries.exerciseId': exerciseId,
+  }).sort({ date: 1 });
+  const history = workouts.map((w) => ({
+    date: w.date,
+    sets: w.entries.find((e) => e.exerciseId.toString() === exerciseId)?.sets ?? [],
+  }));
+  res.json({ history });
 });
 
 workoutsRouter.get('/:id', async (req, res) => {

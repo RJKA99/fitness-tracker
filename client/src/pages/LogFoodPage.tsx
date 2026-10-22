@@ -23,11 +23,13 @@ const inputClass =
 function FoodEntryRow({
   entry,
   wrapped,
+  removing,
   onUpdateQuantity,
   onRemove,
 }: {
   entry: FoodEntry;
   wrapped: boolean;
+  removing: boolean;
   onUpdateQuantity: (id: string, quantityGrams: number) => Promise<void>;
   onRemove: (id: string) => void;
 }) {
@@ -91,8 +93,8 @@ function FoodEntryRow({
           {entry.quantityGrams} g · {Math.round((entry.per100g.kcal * entry.quantityGrams) / 100)} kcal
         </div>
       </button>
-      <button onClick={() => onRemove(entry._id)} className="text-sm text-red-400">
-        Poista
+      <button onClick={() => onRemove(entry._id)} disabled={removing} className="text-sm text-red-400 disabled:opacity-50">
+        {removing ? '...' : 'Poista'}
       </button>
     </div>
   );
@@ -124,6 +126,10 @@ export function LogFoodPage() {
   const [manualProtein, setManualProtein] = useState('');
   const [manualCarbs, setManualCarbs] = useState('');
   const [manualFat, setManualFat] = useState('');
+  const [creatingFood, setCreatingFood] = useState(false);
+  const [togglingFavorite, setTogglingFavorite] = useState(false);
+  const [addingToBasket, setAddingToBasket] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   const idle = !selected && !scanning && manualBarcode === null && !manualFoodForm;
 
@@ -181,32 +187,42 @@ export function LogFoodPage() {
   }
 
   async function createManualFood() {
-    const kcal = Number(manualKcal);
-    const proteinG = Number(manualProtein);
-    const carbsG = Number(manualCarbs);
-    const fatG = Number(manualFat);
-    if (!manualName.trim()) return;
-    const res = await apiFetch<{ food: Food }>('/foods', {
-      method: 'POST',
-      body: JSON.stringify({ name: manualName.trim(), kcal, proteinG, carbsG, fatG }),
-    });
-    setSelected(res.food);
-    setManualFoodForm(false);
-    setManualName('');
-    setManualKcal('');
-    setManualProtein('');
-    setManualCarbs('');
-    setManualFat('');
+    if (!manualName.trim() || creatingFood) return;
+    setCreatingFood(true);
+    try {
+      const kcal = Number(manualKcal);
+      const proteinG = Number(manualProtein);
+      const carbsG = Number(manualCarbs);
+      const fatG = Number(manualFat);
+      const res = await apiFetch<{ food: Food }>('/foods', {
+        method: 'POST',
+        body: JSON.stringify({ name: manualName.trim(), kcal, proteinG, carbsG, fatG }),
+      });
+      setSelected(res.food);
+      setManualFoodForm(false);
+      setManualName('');
+      setManualKcal('');
+      setManualProtein('');
+      setManualCarbs('');
+      setManualFat('');
+    } finally {
+      setCreatingFood(false);
+    }
   }
 
   async function toggleFavorite() {
-    if (!selected) return;
-    const res = await apiFetch<{ food: Food }>(`/foods/${selected._id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ isFavorite: !selected.isFavorite }),
-    });
-    setSelected(res.food);
-    loadFavorites();
+    if (!selected || togglingFavorite) return;
+    setTogglingFavorite(true);
+    try {
+      const res = await apiFetch<{ food: Food }>(`/foods/${selected._id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isFavorite: !selected.isFavorite }),
+      });
+      setSelected(res.food);
+      loadFavorites();
+    } finally {
+      setTogglingFavorite(false);
+    }
   }
 
   async function createFoodEntry(item: MealTemplateItem): Promise<BasketItem> {
@@ -228,27 +244,38 @@ export function LogFoodPage() {
   // entry as soon as it's in the basket, not just when the whole basket is
   // named and saved.
   async function addToBasket() {
-    if (!selected || grams <= 0) return;
-    const item = await createFoodEntry({
-      source: selected.source,
-      sourceId: selected.sourceId,
-      name: selected.name,
-      quantityGrams: grams,
-      per100g: { kcal: selected.kcal, proteinG: selected.proteinG, carbsG: selected.carbsG, fatG: selected.fatG },
-    });
-    setBasket((prev) => [...prev, item]);
-    setSelected(null);
-    setQuery('');
-    setResults([]);
-    setGrams(100);
-    loadToday();
+    if (!selected || grams <= 0 || addingToBasket) return;
+    setAddingToBasket(true);
+    try {
+      const item = await createFoodEntry({
+        source: selected.source,
+        sourceId: selected.sourceId,
+        name: selected.name,
+        quantityGrams: grams,
+        per100g: { kcal: selected.kcal, proteinG: selected.proteinG, carbsG: selected.carbsG, fatG: selected.fatG },
+      });
+      setBasket((prev) => [...prev, item]);
+      setSelected(null);
+      setQuery('');
+      setResults([]);
+      setGrams(100);
+      loadToday();
+    } finally {
+      setAddingToBasket(false);
+    }
   }
 
   async function removeFromBasket(idx: number) {
     const item = basket[idx];
+    if (removingId) return;
+    setRemovingId(item.entryId);
     setBasket((prev) => prev.filter((_, i) => i !== idx));
-    await apiFetch(`/food-entries/${item.entryId}`, { method: 'DELETE' });
-    loadToday();
+    try {
+      await apiFetch(`/food-entries/${item.entryId}`, { method: 'DELETE' });
+      loadToday();
+    } finally {
+      setRemovingId(null);
+    }
   }
 
   // Discards the whole in-progress basket, deleting the already-persisted
@@ -313,8 +340,14 @@ export function LogFoodPage() {
   }
 
   async function removeEntry(id: string) {
-    await apiFetch(`/food-entries/${id}`, { method: 'DELETE' });
-    loadToday();
+    if (removingId) return;
+    setRemovingId(id);
+    try {
+      await apiFetch(`/food-entries/${id}`, { method: 'DELETE' });
+      loadToday();
+    } finally {
+      setRemovingId(null);
+    }
   }
 
   async function updateEntryQuantity(id: string, quantityGrams: number) {
@@ -437,9 +470,10 @@ export function LogFoodPage() {
             </button>
             <button
               onClick={createManualFood}
-              className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-medium text-slate-950"
+              disabled={creatingFood}
+              className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-medium text-slate-950 disabled:opacity-50"
             >
-              Lisää
+              {creatingFood ? '...' : 'Lisää'}
             </button>
           </div>
         </div>
@@ -529,7 +563,7 @@ export function LogFoodPage() {
         <div className="rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-medium text-white">{selected.name}</span>
-            <button onClick={toggleFavorite} className="text-lg">
+            <button onClick={toggleFavorite} disabled={togglingFavorite} className="text-lg disabled:opacity-50">
               {selected.isFavorite ? '⭐' : '☆'}
             </button>
           </div>
@@ -553,9 +587,10 @@ export function LogFoodPage() {
             </button>
             <button
               onClick={addToBasket}
-              className="flex-1 rounded-xl bg-emerald-500 py-2 font-medium text-slate-950 transition hover:bg-emerald-400"
+              disabled={addingToBasket}
+              className="flex-1 rounded-xl bg-emerald-500 py-2 font-medium text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
             >
-              Lisää annokseen
+              {addingToBasket ? '...' : 'Lisää annokseen'}
             </button>
           </div>
         </div>
@@ -582,8 +617,12 @@ export function LogFoodPage() {
                     {item.quantityGrams} g · {Math.round((item.per100g.kcal * item.quantityGrams) / 100)} kcal
                   </div>
                 </div>
-                <button onClick={() => removeFromBasket(idx)} className="text-sm text-red-400">
-                  Poista
+                <button
+                  onClick={() => removeFromBasket(idx)}
+                  disabled={removingId === item.entryId}
+                  className="text-sm text-red-400 disabled:opacity-50"
+                >
+                  {removingId === item.entryId ? '...' : 'Poista'}
                 </button>
               </div>
             ))}
@@ -639,6 +678,7 @@ export function LogFoodPage() {
                     key={entry._id}
                     entry={entry}
                     wrapped={false}
+                    removing={removingId === entry._id}
                     onUpdateQuantity={updateEntryQuantity}
                     onRemove={removeEntry}
                   />
@@ -651,6 +691,7 @@ export function LogFoodPage() {
                 key={entry._id}
                 entry={entry}
                 wrapped={true}
+                removing={removingId === entry._id}
                 onUpdateQuantity={updateEntryQuantity}
                 onRemove={removeEntry}
               />

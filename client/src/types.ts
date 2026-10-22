@@ -59,6 +59,11 @@ export interface Workout {
   status: WorkoutStatus;
 }
 
+export interface ExerciseHistoryPoint {
+  date: string;
+  sets: WorkoutSet[];
+}
+
 export interface WorkoutTemplate {
   _id: string;
   name: string;

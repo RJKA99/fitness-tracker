@@ -62,9 +62,13 @@ export function CalendarPage() {
   }
 
   function formatSet(set: WorkoutEntry['sets'][number]) {
-    return set.minutes !== undefined || set.kcal !== undefined
-      ? `${set.minutes ?? 0} min, ${set.kcal ?? 0} kcal`
-      : `${set.weightKg ?? 0}×${set.reps ?? 0}`;
+    if (set.minutes !== undefined || set.kcal !== undefined) {
+      return `${set.minutes ?? 0} min, ${set.kcal ?? 0} kcal`;
+    }
+    if (set.weightKg === undefined) {
+      return `${set.reps ?? 0} toistoa`;
+    }
+    return `${set.weightKg ?? 0}×${set.reps ?? 0}`;
   }
 
   function formatEntries(entries: WorkoutEntry[]) {

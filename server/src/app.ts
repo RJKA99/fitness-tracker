@@ -12,6 +12,7 @@ import { apiKeysRouter } from './routes/apiKeys.js';
 import { workoutTemplatesRouter } from './routes/workoutTemplates.js';
 import { mealTemplatesRouter } from './routes/mealTemplates.js';
 import { exportRouter } from './routes/export.js';
+import { aiRouter } from './routes/ai.js';
 import { getDb } from './db.js';
 
 export const app = express();
@@ -52,6 +53,7 @@ app.use('/api/api-keys', apiKeysRouter);
 app.use('/api/workout-templates', workoutTemplatesRouter);
 app.use('/api/meal-templates', mealTemplatesRouter);
 app.use('/api/export', exportRouter);
+app.use('/api/ai', aiRouter);
 
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err);
