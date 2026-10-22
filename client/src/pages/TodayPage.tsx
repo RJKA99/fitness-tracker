@@ -153,13 +153,13 @@ export function TodayPage() {
 
       <div className="mb-4 flex gap-3">
         <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
-          <div className="text-xs text-slate-400">🔥 Treenistriimi</div>
+          <div className="text-xs text-slate-400">🔥 Treenistriikki</div>
           <div className="text-lg font-semibold text-white">
             {workoutStreakWeeks} viikko{workoutStreakWeeks === 1 ? '' : 'a'} putkeen
           </div>
         </div>
         <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
-          <div className="text-xs text-slate-400">⚖️ Painostriimi</div>
+          <div className="text-xs text-slate-400">⚖️ Painostriikki</div>
           <div className="text-lg font-semibold text-white">
             {weightStreakDays} päivä{weightStreakDays === 1 ? '' : 'ä'} putkeen
           </div>

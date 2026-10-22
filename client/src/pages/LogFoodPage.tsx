@@ -599,30 +599,31 @@ export function LogFoodPage() {
 
       {idle && (
         <>
+          <input
+            type="text"
+            placeholder="Hae ruokaa..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none focus:border-emerald-500/60"
+          />
           <div className="mb-2 flex gap-2">
-            <input
-              type="text"
-              placeholder="Hae ruokaa..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none focus:border-emerald-500/60"
-            />
             <button
               onClick={() => {
                 setScanError(null);
                 setScanning(true);
               }}
-              className="shrink-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white transition hover:border-white/20"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white transition hover:border-white/20"
+              title="Skannaa tuotteen viivakoodi kameralla"
             >
-              📷
+              <span>📷</span> Skannaa viivakoodi
             </button>
             <button
               onClick={() => photoInputRef.current?.click()}
               disabled={estimatingPhoto}
-              className="shrink-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white transition hover:border-white/20 disabled:opacity-50"
-              title="Arvioi annos kuvasta tekoälyllä"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white transition hover:border-white/20 disabled:opacity-50"
+              title="Ota kuva annoksesta — tekoäly arvioi ravintosisällön"
             >
-              {estimatingPhoto ? '…' : '📸'}
+              <span>{estimatingPhoto ? '…' : '📸'}</span> Kuva-arvio
             </button>
             <input
               ref={photoInputRef}
