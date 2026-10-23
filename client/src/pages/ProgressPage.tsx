@@ -2,13 +2,45 @@ import { useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '../api/client';
 import { Layout } from '../components/Layout';
 import { LineChart } from '../components/LineChart';
-import { todayIso } from '../utils/dates';
-import type { Exercise, ExerciseHistoryPoint, WeightEntry } from '../types';
+import { ActivityHeatmap } from '../components/ActivityHeatmap';
+import { addDaysIso, todayIso } from '../utils/dates';
+import type { Exercise, ExerciseHistoryPoint, FoodEntry, WeightEntry, Workout } from '../types';
 
 const WEIGHT_HISTORY_DAYS = 180;
+const HEATMAP_WEEKS = 16;
+const RECAP_WINDOW_DAYS = 30;
 
 function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
+}
+
+interface Recap {
+  workoutCount: number;
+  weightChangeKg: number | null;
+  avgKcalPerDay: number | null;
+}
+
+function RecapTile({ title, recap }: { title: string; recap: Recap }) {
+  return (
+    <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="mb-2 text-xs text-slate-400">{title}</div>
+      <div className="space-y-1 text-sm text-white">
+        <div>
+          🏋️ {recap.workoutCount} treeni{recap.workoutCount === 1 ? '' : 'ä'}
+        </div>
+        {recap.weightChangeKg !== null && (
+          <div>
+            ⚖️ {recap.weightChangeKg > 0 ? '+' : ''}
+            {recap.weightChangeKg.toFixed(1)} kg
+          </div>
+        )}
+        {recap.avgKcalPerDay !== null && <div>🔥 {Math.round(recap.avgKcalPerDay)} kcal/pv ka.</div>}
+        {recap.workoutCount === 0 && recap.weightChangeKg === null && recap.avgKcalPerDay === null && (
+          <div className="text-slate-500">Ei dataa</div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function ProgressPage() {
@@ -18,6 +50,9 @@ export function ProgressPage() {
   const [loadingHistory, setLoadingHistory] = useState(false);
 
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
+  const [activityWorkouts, setActivityWorkouts] = useState<Workout[]>([]);
+  const [recapWeight, setRecapWeight] = useState<WeightEntry[]>([]);
+  const [recapFood, setRecapFood] = useState<FoodEntry[]>([]);
 
   const [insight, setInsight] = useState<string | null>(null);
   const [insightError, setInsightError] = useState<string | null>(null);
@@ -37,6 +72,22 @@ export function ProgressPage() {
     apiFetch<{ weightEntries: WeightEntry[] }>(
       `/weight-entries?from=${from.toISOString().slice(0, 10)}&to=${to}`
     ).then((res) => setWeightHistory([...res.weightEntries].reverse()));
+
+    // One wide workout fetch covers both the activity heatmap (16 weeks)
+    // and the 30-day recap's workout count, since the heatmap window is
+    // wider than the recap window.
+    const heatmapFrom = addDaysIso(to, -(HEATMAP_WEEKS * 7 - 1));
+    apiFetch<{ workouts: Workout[] }>(`/workouts?from=${heatmapFrom}&to=${to}`).then((res) =>
+      setActivityWorkouts(res.workouts)
+    );
+
+    const recapFrom = addDaysIso(to, -(RECAP_WINDOW_DAYS - 1));
+    apiFetch<{ weightEntries: WeightEntry[] }>(`/weight-entries?from=${recapFrom}&to=${to}`).then((res) =>
+      setRecapWeight(res.weightEntries)
+    );
+    apiFetch<{ foodEntries: FoodEntry[] }>(`/food-entries?from=${recapFrom}&to=${to}`).then((res) =>
+      setRecapFood(res.foodEntries)
+    );
   }, []);
 
   useEffect(() => {
@@ -49,6 +100,37 @@ export function ProgressPage() {
       .then((res) => setHistory(res.history))
       .finally(() => setLoadingHistory(false));
   }, [exerciseId]);
+
+  const activeWorkoutDates = new Set(
+    activityWorkouts.filter((w) => w.status === 'done').map((w) => w.date.slice(0, 10))
+  );
+
+  function computeRecap(days: number): Recap {
+    const from = addDaysIso(todayIso(), -(days - 1));
+    const workoutCount = activityWorkouts.filter((w) => w.status === 'done' && w.date.slice(0, 10) >= from).length;
+
+    const weightInRange = recapWeight
+      .filter((w) => w.date.slice(0, 10) >= from)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const weightChangeKg =
+      weightInRange.length >= 2
+        ? weightInRange[weightInRange.length - 1].weightKg - weightInRange[0].weightKg
+        : null;
+
+    const kcalByDay = new Map<string, number>();
+    for (const f of recapFood) {
+      const day = f.date.slice(0, 10);
+      if (day < from) continue;
+      kcalByDay.set(day, (kcalByDay.get(day) ?? 0) + (f.per100g.kcal * f.quantityGrams) / 100);
+    }
+    const avgKcalPerDay =
+      kcalByDay.size > 0 ? Array.from(kcalByDay.values()).reduce((a, b) => a + b, 0) / kcalByDay.size : null;
+
+    return { workoutCount, weightChangeKg, avgKcalPerDay };
+  }
+
+  const recap7 = computeRecap(7);
+  const recap30 = computeRecap(30);
 
   const selectedExercise = exercises.find((e) => e._id === exerciseId) ?? null;
   const category = selectedExercise?.category ?? 'other';
@@ -82,6 +164,17 @@ export function ProgressPage() {
       <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-white">
         <span>📈</span> Kehitys
       </h1>
+
+      <div className="mb-3 flex gap-3">
+        <RecapTile title="📊 Viimeiset 7 päivää" recap={recap7} />
+        <RecapTile title="📊 Viimeiset 30 päivää" recap={recap30} />
+      </div>
+
+      <div className="mb-6 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="mb-2 text-xs text-slate-400">📅 Aktiivisuus ({HEATMAP_WEEKS} viikkoa)</div>
+        <ActivityHeatmap activeDates={activeWorkoutDates} weeks={HEATMAP_WEEKS} />
+        <p className="mt-2 text-[11px] text-slate-500">Vihreä = tehty treeni sinä päivänä.</p>
+      </div>
 
       <select
         value={exerciseId}

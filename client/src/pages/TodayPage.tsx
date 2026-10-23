@@ -35,6 +35,7 @@ export function TodayPage() {
   const [supplementEntries, setSupplementEntries] = useState<SupplementEntry[]>([]);
   const [weightStreakDays, setWeightStreakDays] = useState(0);
   const [workoutStreakWeeks, setWorkoutStreakWeeks] = useState(0);
+  const [supplementStreakDays, setSupplementStreakDays] = useState(0);
   const [newRecords, setNewRecords] = useState<NewRecord[]>(
     () => (location.state as { newRecords?: NewRecord[] } | null)?.newRecords ?? []
   );
@@ -66,6 +67,17 @@ export function TodayPage() {
     apiFetch<{ supplementEntries: SupplementEntry[] }>(`/supplement-entries?from=${today}&to=${today}`).then((res) =>
       setSupplementEntries(res.supplementEntries)
     );
+    // Separate wider fetch for the streak — the card itself only needs
+    // today's entries, so this stays independent of loadSupplements' main
+    // response instead of widening every call to this endpoint.
+    const streakFrom = new Date();
+    streakFrom.setDate(streakFrom.getDate() - STREAK_WINDOW_DAYS);
+    apiFetch<{ supplementEntries: SupplementEntry[] }>(
+      `/supplement-entries?from=${streakFrom.toISOString().slice(0, 10)}&to=${today}`
+    ).then((res) => {
+      const dates = new Set(res.supplementEntries.map((e) => e.date.slice(0, 10)));
+      setSupplementStreakDays(computeDayStreak(dates, today));
+    });
   }
 
   function loadAll() {
@@ -213,6 +225,7 @@ export function TodayPage() {
       <div className="mt-3">
         <SupplementsCard
           entries={supplementEntries}
+          streakDays={supplementStreakDays}
           onAdd={async (name, amount, unit) => {
             await apiFetch('/supplement-entries', {
               method: 'POST',

@@ -39,6 +39,12 @@ export function mondayOfIso(dateIso: string): string {
   return localIso(d);
 }
 
+export function addDaysIso(dateIso: string, days: number): string {
+  const d = new Date(`${dateIso}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return localIso(d);
+}
+
 // Consecutive-day streak ending "today" — a day without an entry yet (today
 // itself) doesn't break the streak, since there's still time left to log it;
 // the streak only actually breaks once a day passes with nothing logged.

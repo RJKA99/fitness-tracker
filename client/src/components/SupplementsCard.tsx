@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { SUPPLEMENT_REFERENCE, findSupplementInfo } from '../data/supplements';
+import { findInteractionsForLoggedNames } from '../data/supplementInteractions';
 import type { SupplementEntry } from '../types';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -8,16 +9,21 @@ const CATEGORY_LABELS: Record<string, string> = {
   other: '💊 Muut',
 };
 
+const UNITS = ['µg', 'mg', 'g'] as const;
+
 export function SupplementsCard({
   entries,
+  streakDays,
   onAdd,
   onRemove,
 }: {
   entries: SupplementEntry[];
+  streakDays: number;
   onAdd: (name: string, amount: number, unit: string) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
 }) {
   const [mode, setMode] = useState<'view' | 'add' | 'browse'>('view');
+  const interactions = useMemo(() => findInteractionsForLoggedNames(entries.map((e) => e.name)), [entries]);
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [unit, setUnit] = useState('mg');
@@ -110,14 +116,17 @@ export function SupplementsCard({
             onKeyDown={(e) => e.key === 'Enter' && save()}
             className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-emerald-500/60"
           />
-          <input
-            type="text"
-            placeholder="yksikkö"
+          <select
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && save()}
             className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-emerald-500/60"
-          />
+          >
+            {UNITS.map((u) => (
+              <option key={u} value={u} className="bg-slate-900">
+                {u}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="flex gap-2">
           <button
@@ -141,7 +150,14 @@ export function SupplementsCard({
   return (
     <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs text-slate-400">💊 Lisäravinteet tänään</span>
+        <span className="text-xs text-slate-400">
+          💊 Lisäravinteet tänään
+          {streakDays > 0 && (
+            <span className="ml-1.5 text-amber-400">
+              · 🔥 {streakDays} päivä{streakDays === 1 ? '' : 'ä'} putkeen
+            </span>
+          )}
+        </span>
         <button onClick={() => setMode('browse')} className="text-xs text-emerald-400">
           Selaa tietoa
         </button>
@@ -171,6 +187,15 @@ export function SupplementsCard({
               </div>
             );
           })}
+        </div>
+      )}
+      {interactions.length > 0 && (
+        <div className="mb-3 space-y-1.5">
+          {interactions.map((i) => (
+            <p key={`${i.a}-${i.b}`} className="rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-300">
+              ℹ️ {i.note}
+            </p>
+          ))}
         </div>
       )}
       <button
