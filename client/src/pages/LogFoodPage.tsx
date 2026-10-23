@@ -138,6 +138,18 @@ export function LogFoodPage() {
   const [estimatingPhoto, setEstimatingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  // Kept around after the first estimate so "tarkenna" can re-run the same
+  // photo through the AI with the user's clarification, instead of asking
+  // them to take the picture again.
+  const [lastPhotoBase64, setLastPhotoBase64] = useState<string | null>(null);
+  const [showClarifyForm, setShowClarifyForm] = useState(false);
+  const [clarifyInput, setClarifyInput] = useState('');
+  const [refiningEstimate, setRefiningEstimate] = useState(false);
+  // Optional clarification typed *before* taking the photo — folded into
+  // the one initial estimate call instead of needing a separate refine
+  // round-trip afterward, when the user already knows what it is.
+  const [showPhotoForm, setShowPhotoForm] = useState(false);
+  const [preClarifyInput, setPreClarifyInput] = useState('');
 
   const [listening, setListening] = useState(false);
   const [parsingVoice, setParsingVoice] = useState(false);
@@ -225,13 +237,19 @@ export function LogFoodPage() {
     const file = e.target.files?.[0];
     e.target.value = ''; // lets the same file be picked again later
     if (!file || estimatingPhoto) return;
+    const clarification = preClarifyInput.trim();
     setEstimatingPhoto(true);
     setPhotoError(null);
+    setShowClarifyForm(false);
+    setClarifyInput('');
+    setShowPhotoForm(false);
+    setPreClarifyInput('');
     try {
       const imageBase64 = await resizeImageToJpegBase64(file);
+      setLastPhotoBase64(imageBase64);
       const res = await apiFetch<{ food: Food; estimatedGrams: number }>('/ai/estimate-food', {
         method: 'POST',
-        body: JSON.stringify({ imageBase64, mediaType: 'image/jpeg' }),
+        body: JSON.stringify({ imageBase64, mediaType: 'image/jpeg', ...(clarification ? { clarification } : {}) }),
       });
       setSelected(res.food);
       setGrams(res.estimatedGrams);
@@ -239,6 +257,36 @@ export function LogFoodPage() {
       setPhotoError(err instanceof ApiError ? err.message : 'Kuva-arvio epäonnistui');
     } finally {
       setEstimatingPhoto(false);
+    }
+  }
+
+  // Re-runs the same photo through the AI with the user's own description
+  // of what it specifically is (e.g. "Valio vadelmajogurtti") — lets a
+  // generic guess like "jogurtti" become an accurate one without having to
+  // take a new picture. Replaces `selected` with the refined estimate; the
+  // original generic Food doc is just left unused, same as any discarded
+  // estimate.
+  async function refineEstimate() {
+    if (!lastPhotoBase64 || !clarifyInput.trim() || refiningEstimate) return;
+    setRefiningEstimate(true);
+    setPhotoError(null);
+    try {
+      const res = await apiFetch<{ food: Food; estimatedGrams: number }>('/ai/estimate-food', {
+        method: 'POST',
+        body: JSON.stringify({
+          imageBase64: lastPhotoBase64,
+          mediaType: 'image/jpeg',
+          clarification: clarifyInput.trim(),
+        }),
+      });
+      setSelected(res.food);
+      setGrams(res.estimatedGrams);
+      setShowClarifyForm(false);
+      setClarifyInput('');
+    } catch (err) {
+      setPhotoError(err instanceof ApiError ? err.message : 'Tarkennus epäonnistui');
+    } finally {
+      setRefiningEstimate(false);
     }
   }
 
@@ -406,6 +454,9 @@ export function LogFoodPage() {
       setQuery('');
       setResults([]);
       setGrams(100);
+      setLastPhotoBase64(null);
+      setShowClarifyForm(false);
+      setClarifyInput('');
       loadToday();
     } finally {
       setAddingToBasket(false);
@@ -664,7 +715,7 @@ export function LogFoodPage() {
               <span>📷</span> Skannaa viivakoodi
             </button>
             <button
-              onClick={() => photoInputRef.current?.click()}
+              onClick={() => setShowPhotoForm((v) => !v)}
               disabled={estimatingPhoto}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white transition hover:border-white/20 disabled:opacity-50"
               title="Ota kuva annoksesta — tekoäly arvioi ravintosisällön"
@@ -680,6 +731,25 @@ export function LogFoodPage() {
               className="hidden"
             />
           </div>
+          {showPhotoForm && (
+            <div className="mb-2 flex items-center gap-1.5">
+              <input
+                type="text"
+                autoFocus
+                placeholder="Tarkenna etukäteen (valinnainen), esim. Valio vadelmajogurtti"
+                value={preClarifyInput}
+                onChange={(e) => setPreClarifyInput(e.target.value)}
+                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-emerald-500/60"
+              />
+              <button
+                onClick={() => photoInputRef.current?.click()}
+                className="shrink-0 rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-slate-950"
+                title="Ota kuva"
+              >
+                📸
+              </button>
+            </div>
+          )}
           <button
             onClick={handleVoiceLog}
             disabled={listening || parsingVoice}
@@ -765,9 +835,42 @@ export function LogFoodPage() {
             </button>
           </div>
           {selected.source === 'ai_estimate' && (
-            <p className="mb-3 text-xs text-amber-400">
-              ✨ Tekoälyn arvio kuvasta — tarkista ja säädä grammamäärää tarpeen mukaan.
-            </p>
+            <>
+              <p className="mb-2 text-xs text-amber-400">
+                ✨ Tekoälyn arvio kuvasta — tarkista ja säädä grammamäärää tarpeen mukaan.
+              </p>
+              {lastPhotoBase64 &&
+                (showClarifyForm ? (
+                  <div className="mb-3 flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      autoFocus
+                      placeholder="Mikä tämä tarkalleen on? (esim. Valio vadelmajogurtti)"
+                      value={clarifyInput}
+                      onChange={(e) => setClarifyInput(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && refineEstimate()}
+                      className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-emerald-500/60"
+                    />
+                    <button
+                      onClick={refineEstimate}
+                      disabled={refiningEstimate || !clarifyInput.trim()}
+                      className="rounded-lg bg-emerald-500 px-2.5 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
+                    >
+                      {refiningEstimate ? '...' : '✓'}
+                    </button>
+                    <button
+                      onClick={() => setShowClarifyForm(false)}
+                      className="rounded-lg bg-white/10 px-2.5 py-1.5 text-sm text-slate-300"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ) : (
+                  <button onClick={() => setShowClarifyForm(true)} className="mb-3 text-xs text-emerald-400">
+                    ✏️ Tarkenna mikä tämä tarkalleen on
+                  </button>
+                ))}
+            </>
           )}
 
           {editingUnitWeight ? (
@@ -858,7 +961,12 @@ export function LogFoodPage() {
           )}
           <div className="flex gap-2">
             <button
-              onClick={() => setSelected(null)}
+              onClick={() => {
+                setSelected(null);
+                setLastPhotoBase64(null);
+                setShowClarifyForm(false);
+                setClarifyInput('');
+              }}
               className="flex-1 rounded-xl border border-white/10 py-2 text-slate-300"
             >
               Peruuta

@@ -207,12 +207,15 @@ aiRouter.post('/suggest-workout', async (req, res) => {
 // saving — that keeps the normal per-100g×quantityGrams math working
 // unchanged everywhere else the Food is used (search results, basket, etc).
 aiRouter.post('/estimate-food', async (req, res) => {
-  const { imageBase64, mediaType } = req.body ?? {};
+  const { imageBase64, mediaType, clarification } = req.body ?? {};
   if (typeof imageBase64 !== 'string' || !imageBase64) {
     return res.status(400).json({ error: 'imageBase64 is required' });
   }
   if (typeof mediaType !== 'string' || !IMAGE_MEDIA_TYPES.includes(mediaType as ImageMediaType)) {
     return res.status(400).json({ error: `mediaType must be one of: ${IMAGE_MEDIA_TYPES.join(', ')}` });
+  }
+  if (clarification !== undefined && (typeof clarification !== 'string' || !clarification.trim())) {
+    return res.status(400).json({ error: 'clarification must be a non-empty string when provided' });
   }
   const client = getClient();
   if (!client) return res.status(500).json({ error: 'AI-ominaisuus ei ole käytössä (API-avain puuttuu)' });
@@ -226,13 +229,22 @@ aiRouter.post('/estimate-food', async (req, res) => {
         'Olet ravitsemusarvioija. Saat kuvan annoksesta tai lautasesta. Arvioi näkymän perusteella koko annoksen ' +
         'paino grammoina ja koko annoksen ravintosisältö (kcal, proteiini, hiilihydraatit, rasva) — ei per 100g, ' +
         'vaan juuri tälle näkyvälle annokselle kokonaisuudessaan. Anna paras arvauksesi vaikka et olisi täysin ' +
-        'varma; tämä on aina vain arvio käyttäjälle, joka voi itse säätää annoksen kokoa jälkikäteen.',
+        'varma; tämä on aina vain arvio käyttäjälle, joka voi itse säätää annoksen kokoa jälkikäteen. Jos käyttäjä ' +
+        'antaa tarkennuksen siitä mikä tuote tarkalleen on (esim. merkki tai tuotenimi), käytä sitä ' +
+        'ravintosisällön arvioinnissa ensisijaisena tietona kuvan rinnalla — se on luotettavampi kuin pelkkä ' +
+        'visuaalinen arvaus.',
       messages: [
         {
           role: 'user',
           content: [
             { type: 'image', source: { type: 'base64', media_type: mediaType as ImageMediaType, data: imageBase64 } },
-            { type: 'text', text: 'Arvioi tämän annoksen ravintosisältö.' },
+            {
+              type: 'text',
+              text:
+                typeof clarification === 'string' && clarification.trim()
+                  ? `Arvioi tämän annoksen ravintosisältö. Käyttäjän tarkennus siitä mikä tämä tarkalleen on: ${clarification.trim()}`
+                  : 'Arvioi tämän annoksen ravintosisältö.',
+            },
           ],
         },
       ],
