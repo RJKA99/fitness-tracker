@@ -158,13 +158,13 @@ export function CalendarPage() {
               }}
               className={`flex aspect-square flex-col items-center justify-center rounded-lg text-sm transition ${
                 !cell.isCurrentMonth ? 'text-slate-700' : 'text-slate-200'
-              } ${isSelected ? 'bg-emerald-500/20 ring-1 ring-emerald-500/50' : 'hover:bg-white/5'} ${
-                cell.isToday ? 'font-bold text-emerald-400' : ''
+              } ${isSelected ? 'bg-orange-500/20 ring-1 ring-orange-500/50' : 'hover:bg-white/5'} ${
+                cell.isToday ? 'font-bold text-orange-400' : ''
               }`}
             >
               {cell.day}
               <span className="mt-0.5 flex h-1.5 gap-0.5">
-                {hasDone && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />}
+                {hasDone && <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />}
                 {hasPlanned && <span className="h-1.5 w-1.5 rounded-full border border-amber-400" />}
               </span>
             </button>
@@ -181,18 +181,18 @@ export function CalendarPage() {
               <div className="mb-1 flex items-center justify-between">
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs ${
-                    w.status === 'planned' ? 'bg-amber-400/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'
+                    w.status === 'planned' ? 'bg-amber-400/15 text-amber-400' : 'bg-orange-500/15 text-orange-400'
                   }`}
                 >
                   {w.status === 'planned' ? 'Suunniteltu' : 'Tehty'}
                 </span>
                 <div className="flex gap-2">
                   {w.status === 'planned' && (
-                    <button onClick={() => markDone(w._id)} className="text-sm text-emerald-400">
+                    <button onClick={() => markDone(w._id)} className="text-sm text-orange-400">
                       Merkitse tehdyksi
                     </button>
                   )}
-                  <Link to={`/treeni/${w._id}`} className="text-sm text-emerald-400">
+                  <Link to={`/treeni/${w._id}`} className="text-sm text-orange-400">
                     Muokkaa
                   </Link>
                   <button onClick={() => deleteWorkout(w._id)} className="text-sm text-red-400">
@@ -212,7 +212,7 @@ export function CalendarPage() {
         {!showForm ? (
           <button
             onClick={() => setShowForm(true)}
-            className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 py-2.5 text-sm font-medium text-emerald-400"
+            className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 py-2.5 text-sm font-medium text-orange-400"
           >
             + Lisää treeni
           </button>

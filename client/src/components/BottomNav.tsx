@@ -22,7 +22,7 @@ export function BottomNav() {
             end={link.to === '/'}
             className={({ isActive }) =>
               `flex flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[10px] font-medium transition ${
-                isActive ? 'bg-emerald-500/15 text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                isActive ? 'bg-orange-500/15 text-orange-400' : 'text-slate-400 hover:text-slate-200'
               }`
             }
           >

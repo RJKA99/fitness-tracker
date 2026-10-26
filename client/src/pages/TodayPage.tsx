@@ -243,7 +243,7 @@ export function TodayPage() {
       {plannedTodayWorkout && doneWorkouts.length === 0 ? (
         <Link
           to={`/treeni/${plannedTodayWorkout._id}`}
-          className="mt-3 block rounded-2xl border border-emerald-500/40 bg-white/5 p-4 transition hover:border-emerald-500/70"
+          className="mt-3 block rounded-2xl border border-orange-500/40 bg-white/5 p-4 transition hover:border-orange-500/70"
         >
           <div className="text-xs text-slate-400">🏋️ Treeni tänään</div>
           <div className="text-lg font-semibold text-white">
@@ -262,7 +262,7 @@ export function TodayPage() {
       {nextWorkout && !nextWorkoutIsToday ? (
         <Link
           to={`/treeni/${nextWorkout._id}`}
-          className="mt-3 block rounded-2xl border border-emerald-500/40 bg-white/5 p-4 transition hover:border-emerald-500/70"
+          className="mt-3 block rounded-2xl border border-orange-500/40 bg-white/5 p-4 transition hover:border-orange-500/70"
         >
           <div className="text-xs text-slate-400">📅 Seuraava treeni</div>
           <div className="text-lg font-semibold text-white">

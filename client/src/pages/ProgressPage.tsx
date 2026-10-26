@@ -179,7 +179,7 @@ export function ProgressPage() {
       <select
         value={exerciseId}
         onChange={(e) => setExerciseId(e.target.value)}
-        className="mb-4 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-emerald-500/60"
+        className="mb-4 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-orange-500/60"
       >
         {exercises.map((ex) => (
           <option key={ex._id} value={ex._id} className="bg-slate-900">
@@ -230,20 +230,20 @@ export function ProgressPage() {
           <button
             onClick={analyzeProgress}
             disabled={loadingInsight}
-            className="mb-4 w-full rounded-xl border border-emerald-500/40 bg-white/5 py-2.5 text-sm font-medium text-emerald-400 transition hover:border-emerald-500/70 disabled:opacity-50"
+            className="mb-4 w-full rounded-xl border border-orange-500/40 bg-white/5 py-2.5 text-sm font-medium text-orange-400 transition hover:border-orange-500/70 disabled:opacity-50"
           >
             {loadingInsight ? 'Analysoidaan...' : '✨ Analysoi kehitys'}
           </button>
           {insightError && <p className="mb-4 text-sm text-red-400">{insightError}</p>}
           {insight && (
-            <div className="mb-4 rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
+            <div className="mb-4 rounded-2xl border border-orange-500/40 bg-white/5 p-4">
               <p className={`whitespace-pre-line text-sm text-slate-200 ${!insightExpanded ? 'line-clamp-4' : ''}`}>
                 {insight}
               </p>
               {insight.length > INSIGHT_PREVIEW_CHARS && (
                 <button
                   onClick={() => setInsightExpanded((v) => !v)}
-                  className="mt-2 text-xs font-medium text-emerald-400 hover:text-emerald-300"
+                  className="mt-2 text-xs font-medium text-orange-400 hover:text-orange-300"
                 >
                   {insightExpanded ? 'Näytä vähemmän' : 'Lue lisää'}
                 </button>

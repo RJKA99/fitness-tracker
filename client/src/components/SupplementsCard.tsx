@@ -91,7 +91,7 @@ export function SupplementsCard({
 
   if (mode === 'add') {
     return (
-      <div className="rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
+      <div className="rounded-2xl border border-orange-500/40 bg-white/5 p-4">
         <div className="mb-2 text-xs text-slate-400">💊 Lisää lisäravinne</div>
         <input
           list="supplement-names"
@@ -99,7 +99,7 @@ export function SupplementsCard({
           placeholder="Nimi (esim. D-vitamiini)"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-emerald-500/60"
+          className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-orange-500/60"
         />
         <datalist id="supplement-names">
           {SUPPLEMENT_REFERENCE.map((s) => (
@@ -114,12 +114,12 @@ export function SupplementsCard({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && save()}
-            className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-emerald-500/60"
+            className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-orange-500/60"
           />
           <select
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
-            className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-emerald-500/60"
+            className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-orange-500/60"
           >
             {UNITS.map((u) => (
               <option key={u} value={u} className="bg-slate-900">
@@ -138,7 +138,7 @@ export function SupplementsCard({
           <button
             onClick={save}
             disabled={saving}
-            className="flex-1 rounded-lg bg-emerald-500 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
+            className="flex-1 rounded-lg bg-orange-500 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
           >
             {saving ? '...' : 'Lisää'}
           </button>
@@ -158,7 +158,7 @@ export function SupplementsCard({
             </span>
           )}
         </span>
-        <button onClick={() => setMode('browse')} className="text-xs text-emerald-400">
+        <button onClick={() => setMode('browse')} className="text-xs text-orange-400">
           Selaa tietoa
         </button>
       </div>
@@ -200,7 +200,7 @@ export function SupplementsCard({
       )}
       <button
         onClick={() => setMode('add')}
-        className="w-full rounded-lg border border-white/10 py-1.5 text-sm font-medium text-emerald-400"
+        className="w-full rounded-lg border border-white/10 py-1.5 text-sm font-medium text-orange-400"
       >
         + Lisää lisäravinne
       </button>

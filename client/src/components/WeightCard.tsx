@@ -49,7 +49,7 @@ export function WeightCard({
 
   if (mode === 'edit') {
     return (
-      <div className="rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
+      <div className="rounded-2xl border border-orange-500/40 bg-white/5 p-4">
         <div className="mb-2 text-xs text-slate-400">⚖️ Paino</div>
         <div className="flex items-center gap-1.5">
           <input
@@ -60,9 +60,9 @@ export function WeightCard({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && save()}
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-white outline-none focus:border-emerald-500/60"
+            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-white outline-none focus:border-orange-500/60"
           />
-          <button onClick={save} disabled={saving} className="rounded-lg bg-emerald-500 px-2 py-1 text-sm font-medium text-slate-950">
+          <button onClick={save} disabled={saving} className="rounded-lg bg-orange-500 px-2 py-1 text-sm font-medium text-slate-950">
             ✓
           </button>
           <button onClick={() => setMode('history')} className="rounded-lg bg-white/10 px-2 py-1 text-sm text-slate-300">
@@ -91,7 +91,7 @@ export function WeightCard({
             </div>
           ))}
         </div>
-        <button onClick={startEdit} className="mt-3 w-full rounded-lg border border-white/10 py-1.5 text-xs text-emerald-400">
+        <button onClick={startEdit} className="mt-3 w-full rounded-lg border border-white/10 py-1.5 text-xs text-orange-400">
           ✏️ Muokkaa tämän päivän painoa
         </button>
       </div>

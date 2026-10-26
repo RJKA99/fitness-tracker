@@ -14,7 +14,7 @@ const ACTIVITY_LEVELS: { value: ActivityLevel; label: string }[] = [
 ];
 
 const inputClass =
-  'w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none transition focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20';
+  'w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none transition focus:border-orange-500/60 focus:ring-2 focus:ring-orange-500/20';
 
 export function ProfilePage() {
   const [heightCm, setHeightCm] = useState('');
@@ -203,11 +203,11 @@ export function ProfilePage() {
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-lg bg-emerald-500 py-2.5 font-medium text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          className="w-full rounded-lg bg-orange-500 py-2.5 font-medium text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
         >
           {saving ? '...' : 'Tallenna'}
         </button>
-        {saved && <p className="text-center text-sm text-emerald-400">Tallennettu!</p>}
+        {saved && <p className="text-center text-sm text-orange-400">Tallennettu!</p>}
       </form>
 
       <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-white">
@@ -253,11 +253,11 @@ export function ProfilePage() {
         <button
           type="submit"
           disabled={passwordSaving}
-          className="w-full rounded-lg bg-emerald-500 py-2.5 font-medium text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          className="w-full rounded-lg bg-orange-500 py-2.5 font-medium text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
         >
           {passwordSaving ? '...' : 'Vaihda salasana'}
         </button>
-        {passwordSaved && <p className="text-center text-sm text-emerald-400">Salasana vaihdettu!</p>}
+        {passwordSaved && <p className="text-center text-sm text-orange-400">Salasana vaihdettu!</p>}
       </form>
 
       <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-white">
@@ -284,8 +284,8 @@ export function ProfilePage() {
       </p>
 
       {createdKey && (
-        <div className="mb-3 rounded-xl border border-emerald-500/40 bg-white/5 p-3">
-          <p className="mb-1 text-xs text-emerald-400">
+        <div className="mb-3 rounded-xl border border-orange-500/40 bg-white/5 p-3">
+          <p className="mb-1 text-xs text-orange-400">
             Avain näytetään vain kerran — kopioi se nyt Shortcutsiin, sitä ei voi hakea uudelleen.
           </p>
           <code className="block break-all rounded-lg bg-black/30 px-2 py-1.5 text-xs text-white">{createdKey}</code>

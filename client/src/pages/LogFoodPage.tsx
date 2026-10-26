@@ -18,7 +18,7 @@ type BasketItem = MealTemplateItem & { entryId: string };
 const BarcodeScanner = lazy(() => import('../components/BarcodeScanner').then((m) => ({ default: m.BarcodeScanner })));
 
 const inputClass =
-  'w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white placeholder-slate-500 outline-none focus:border-emerald-500/60';
+  'w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white placeholder-slate-500 outline-none focus:border-orange-500/60';
 
 // A logged entry's name/grams is clickable to fix a mistyped quantity
 // in-place instead of having to delete and re-add it from scratch.
@@ -67,10 +67,10 @@ function FoodEntryRow({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && save()}
-            className="w-16 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-center text-sm text-white outline-none focus:border-emerald-500/60"
+            className="w-16 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-center text-sm text-white outline-none focus:border-orange-500/60"
           />
           <span className="text-xs text-slate-500">g</span>
-          <button onClick={save} disabled={saving} className="rounded-lg bg-emerald-500 px-2 py-1 text-xs font-medium text-slate-950">
+          <button onClick={save} disabled={saving} className="rounded-lg bg-orange-500 px-2 py-1 text-xs font-medium text-slate-950">
             ✓
           </button>
           <button onClick={() => setEditing(false)} className="rounded-lg bg-white/10 px-2 py-1 text-xs text-slate-300">
@@ -598,7 +598,7 @@ export function LogFoodPage() {
             />
             <button
               onClick={() => lookupBarcode(manualBarcode.trim())}
-              className="shrink-0 rounded-lg bg-emerald-500 px-4 text-sm font-medium text-slate-950"
+              className="shrink-0 rounded-lg bg-orange-500 px-4 text-sm font-medium text-slate-950"
             >
               Hae
             </button>
@@ -686,7 +686,7 @@ export function LogFoodPage() {
             <button
               onClick={createManualFood}
               disabled={creatingFood}
-              className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-medium text-slate-950 disabled:opacity-50"
+              className="flex-1 rounded-lg bg-orange-500 py-2 text-sm font-medium text-slate-950 disabled:opacity-50"
             >
               {creatingFood ? '...' : 'Lisää'}
             </button>
@@ -701,7 +701,7 @@ export function LogFoodPage() {
             placeholder="Hae ruokaa..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none focus:border-emerald-500/60"
+            className="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none focus:border-orange-500/60"
           />
           <div className="mb-2 flex gap-2">
             <button
@@ -739,11 +739,11 @@ export function LogFoodPage() {
                 placeholder="Tarkenna etukäteen (valinnainen), esim. Valio vadelmajogurtti"
                 value={preClarifyInput}
                 onChange={(e) => setPreClarifyInput(e.target.value)}
-                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-emerald-500/60"
+                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-orange-500/60"
               />
               <button
                 onClick={() => photoInputRef.current?.click()}
-                className="shrink-0 rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-slate-950"
+                className="shrink-0 rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-slate-950"
                 title="Ota kuva"
               >
                 📸
@@ -760,12 +760,12 @@ export function LogFoodPage() {
             {listening ? 'Kuuntelen...' : parsingVoice ? 'Käsitellään...' : 'Puhu mitä söit'}
           </button>
           {voiceError && <p className="mb-2 text-sm text-red-400">{voiceError}</p>}
-          {voiceSummary && <p className="mb-2 text-sm text-emerald-400">{voiceSummary}</p>}
+          {voiceSummary && <p className="mb-2 text-sm text-orange-400">{voiceSummary}</p>}
           <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            <button onClick={() => setManualBarcode('')} className="text-emerald-400">
+            <button onClick={() => setManualBarcode('')} className="text-orange-400">
               Syötä EAN käsin
             </button>
-            <button onClick={() => setManualFoodForm(true)} className="text-emerald-400">
+            <button onClick={() => setManualFoodForm(true)} className="text-orange-400">
               + Lisää ruoka-aine käsin
             </button>
           </div>
@@ -824,7 +824,7 @@ export function LogFoodPage() {
       )}
 
       {selected && (
-        <div className="rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
+        <div className="rounded-2xl border border-orange-500/40 bg-white/5 p-4">
           <div className="mb-2 flex items-center justify-between">
             <div>
               <span className="font-medium text-white">{selected.name}</span>
@@ -849,12 +849,12 @@ export function LogFoodPage() {
                       value={clarifyInput}
                       onChange={(e) => setClarifyInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && refineEstimate()}
-                      className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-emerald-500/60"
+                      className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-orange-500/60"
                     />
                     <button
                       onClick={refineEstimate}
                       disabled={refiningEstimate || !clarifyInput.trim()}
-                      className="rounded-lg bg-emerald-500 px-2.5 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
+                      className="rounded-lg bg-orange-500 px-2.5 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
                     >
                       {refiningEstimate ? '...' : '✓'}
                     </button>
@@ -866,7 +866,7 @@ export function LogFoodPage() {
                     </button>
                   </div>
                 ) : (
-                  <button onClick={() => setShowClarifyForm(true)} className="mb-3 text-xs text-emerald-400">
+                  <button onClick={() => setShowClarifyForm(true)} className="mb-3 text-xs text-orange-400">
                     ✏️ Tarkenna mikä tämä tarkalleen on
                   </button>
                 ))}
@@ -880,7 +880,7 @@ export function LogFoodPage() {
                 placeholder="Yksikkö (esim. kananmuna)"
                 value={unitLabelInput}
                 onChange={(e) => setUnitLabelInput(e.target.value)}
-                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white outline-none focus:border-emerald-500/60"
+                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white outline-none focus:border-orange-500/60"
               />
               <input
                 type="number"
@@ -888,12 +888,12 @@ export function LogFoodPage() {
                 placeholder="g / kpl"
                 value={unitWeightInput}
                 onChange={(e) => setUnitWeightInput(e.target.value)}
-                className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-emerald-500/60"
+                className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-orange-500/60"
               />
               <button
                 onClick={saveUnitWeight}
                 disabled={savingUnitWeight}
-                className="rounded-lg bg-emerald-500 px-2.5 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
+                className="rounded-lg bg-orange-500 px-2.5 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
               >
                 ✓
               </button>
@@ -911,7 +911,7 @@ export function LogFoodPage() {
                 setUnitWeightInput(selected.unitWeightG ? String(selected.unitWeightG) : '');
                 setEditingUnitWeight(true);
               }}
-              className="mb-3 text-xs text-emerald-400"
+              className="mb-3 text-xs text-orange-400"
             >
               {selected.unitWeightG
                 ? `✏️ ${selected.unitLabel ?? 'kpl'}-paino: ${selected.unitWeightG} g`
@@ -924,13 +924,13 @@ export function LogFoodPage() {
               <div className="flex overflow-hidden rounded-lg border border-white/10 text-xs">
                 <button
                   onClick={() => toggleQuantityMode('units')}
-                  className={`px-2 py-1.5 ${quantityMode === 'units' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'}`}
+                  className={`px-2 py-1.5 ${quantityMode === 'units' ? 'bg-orange-500 text-slate-950' : 'text-slate-300'}`}
                 >
                   {selected.unitLabel ?? 'kpl'}
                 </button>
                 <button
                   onClick={() => toggleQuantityMode('grams')}
-                  className={`px-2 py-1.5 ${quantityMode === 'grams' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'}`}
+                  className={`px-2 py-1.5 ${quantityMode === 'grams' ? 'bg-orange-500 text-slate-950' : 'text-slate-300'}`}
                 >
                   g
                 </button>
@@ -942,7 +942,7 @@ export function LogFoodPage() {
                 inputMode="decimal"
                 value={unitCount}
                 onChange={(e) => updateUnitCount(Number(e.target.value))}
-                className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
+                className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-orange-500/60"
               />
             ) : (
               <input
@@ -950,7 +950,7 @@ export function LogFoodPage() {
                 inputMode="decimal"
                 value={grams}
                 onChange={(e) => setGrams(Number(e.target.value))}
-                className="w-24 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-500/60"
+                className="w-24 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-orange-500/60"
               />
             )}
             {!(quantityMode === 'units' && selected.unitWeightG) && <span className="text-slate-400">g</span>}
@@ -974,7 +974,7 @@ export function LogFoodPage() {
             <button
               onClick={addToBasket}
               disabled={addingToBasket}
-              className="flex-1 rounded-xl bg-emerald-500 py-2 font-medium text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              className="flex-1 rounded-xl bg-orange-500 py-2 font-medium text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
             >
               {addingToBasket ? '...' : 'Lisää annokseen'}
             </button>
@@ -983,7 +983,7 @@ export function LogFoodPage() {
       )}
 
       {basket.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-emerald-500/40 bg-white/5 p-4">
+        <div className="mt-4 rounded-2xl border border-orange-500/40 bg-white/5 p-4">
           <input
             type="text"
             placeholder="Annoksen nimi (esim. Aamupala)"
@@ -1034,13 +1034,13 @@ export function LogFoodPage() {
               <button
                 onClick={saveBasket}
                 disabled={savingBasket}
-                className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+                className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
               >
                 {savingBasket ? '...' : 'Tallenna annoksena'}
               </button>
             </div>
           </div>
-          {basketSaved && <p className="mt-2 text-center text-sm text-emerald-400">Tallennettu!</p>}
+          {basketSaved && <p className="mt-2 text-center text-sm text-orange-400">Tallennettu!</p>}
         </div>
       )}
 
@@ -1050,7 +1050,7 @@ export function LogFoodPage() {
           group.label ? (
             <div key={`g-${groupIdx}`} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-sm font-medium text-emerald-400">{group.label}</span>
+                <span className="text-sm font-medium text-orange-400">{group.label}</span>
                 <span className="text-xs text-slate-400">
                   {Math.round(
                     group.entries.reduce((sum, e) => sum + (e.per100g.kcal * e.quantityGrams) / 100, 0)
