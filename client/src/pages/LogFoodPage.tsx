@@ -4,7 +4,7 @@ import { Layout } from '../components/Layout';
 import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
 import { todayIso } from '../utils/dates';
 import { resizeImageToJpegBase64 } from '../utils/image';
-import { listenOnce } from '../utils/speech';
+import { isLikelyBrokenStandaloneSpeech, startListening, type VoiceSession } from '../utils/speech';
 import type { Food, FoodEntry, MealTemplate, MealTemplateItem } from '../types';
 
 // A basket item is persisted as a real FoodEntry the moment it's added (see
@@ -155,6 +155,8 @@ export function LogFoodPage() {
   const [parsingVoice, setParsingVoice] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [voiceSummary, setVoiceSummary] = useState<string | null>(null);
+  const voiceSessionRef = useRef<VoiceSession | null>(null);
+  const manualVoiceStopRef = useRef(false);
 
   // "Log by piece" — only relevant for foods with unitWeightG set (see
   // toggleQuantityMode below). unitCount is kept separate from `grams` so
@@ -403,9 +405,27 @@ export function LogFoodPage() {
     if (listening || parsingVoice) return;
     setVoiceError(null);
     setVoiceSummary(null);
+
+    if (isLikelyBrokenStandaloneSpeech()) {
+      setVoiceError(
+        'Puhekirjaus ei toimi Koti-näytölle lisätyssä sovelluksessa — avaa tämä sivu Safarissa (älä käytä Koti-näytön kuvaketta) kokeillaksesi.'
+      );
+      return;
+    }
+
     setListening(true);
+    const session = startListening();
+    voiceSessionRef.current = session;
+    // Safety net in case the browser's own silence-detection never fires
+    // (observed on some mobile browsers) — without this the button would
+    // be stuck on "Kuuntelen..." forever with no way out besides a reload.
+    const timeoutId = setTimeout(
+      () => session.stop('Puhetta ei havaittu 15 sekunnissa — tarkista mikrofonilupa selaimen asetuksista'),
+      15000
+    );
     try {
-      const transcript = await listenOnce();
+      const transcript = await session.result;
+      clearTimeout(timeoutId);
       setListening(false);
       setParsingVoice(true);
       const res = await apiFetch<{ items: { food: Food; estimatedGrams: number }[] }>('/ai/parse-voice-food', {
@@ -428,11 +448,21 @@ export function LogFoodPage() {
       setTimeout(() => setVoiceSummary(null), 5000);
       loadToday();
     } catch (err) {
+      clearTimeout(timeoutId);
       setListening(false);
-      setVoiceError(err instanceof Error ? err.message : 'Puhekirjaus epäonnistui');
+      if (!manualVoiceStopRef.current) {
+        setVoiceError(err instanceof Error ? err.message : 'Puhekirjaus epäonnistui');
+      }
     } finally {
       setParsingVoice(false);
+      voiceSessionRef.current = null;
+      manualVoiceStopRef.current = false;
     }
+  }
+
+  function cancelVoiceLog() {
+    manualVoiceStopRef.current = true;
+    voiceSessionRef.current?.stop();
   }
 
   // Persists the entry immediately — it's already a real, visible food log
@@ -751,13 +781,13 @@ export function LogFoodPage() {
             </div>
           )}
           <button
-            onClick={handleVoiceLog}
-            disabled={listening || parsingVoice}
+            onClick={listening ? cancelVoiceLog : handleVoiceLog}
+            disabled={parsingVoice}
             className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-sm text-ink transition hover:border-sand-300 disabled:opacity-50"
-            title="Sano ääneen mitä söit — tekoäly kirjaa sen puolestasi"
+            title={listening ? 'Lopeta kuuntelu' : 'Sano ääneen mitä söit — tekoäly kirjaa sen puolestasi'}
           >
-            <span>{listening ? '🔴' : parsingVoice ? '…' : '🎤'}</span>
-            {listening ? 'Kuuntelen...' : parsingVoice ? 'Käsitellään...' : 'Puhu mitä söit'}
+            <span>{listening ? '⏹️' : parsingVoice ? '…' : '🎤'}</span>
+            {listening ? 'Lopeta (kuuntelen...)' : parsingVoice ? 'Käsitellään...' : 'Puhu mitä söit'}
           </button>
           {voiceError && <p className="mb-2 text-sm text-red-600">{voiceError}</p>}
           {voiceSummary && <p className="mb-2 text-sm text-terracotta">{voiceSummary}</p>}
