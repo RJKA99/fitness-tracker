@@ -21,6 +21,9 @@ interface OffSearchHit {
   product_name?: string;
   brands?: string[] | string;
   nutriments?: Record<string, number>;
+  image_front_small_url?: string;
+  image_small_url?: string;
+  quantity?: string;
 }
 
 // Fineli only has generic foods (raw tofu, generic bread, ...) — Finnish
@@ -32,7 +35,7 @@ async function searchOpenFoodFacts(q: string) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), OFF_SEARCH_TIMEOUT_MS);
   try {
-    const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=10&fields=product_name,brands,code,nutriments`;
+    const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=10&fields=product_name,brands,code,nutriments,image_front_small_url,image_small_url,quantity`;
     const offRes = await fetch(url, { headers: { 'User-Agent': OFF_USER_AGENT }, signal: controller.signal });
     if (!offRes.ok) return [];
     const data = (await offRes.json()) as { hits?: OffSearchHit[] };
@@ -44,6 +47,7 @@ async function searchOpenFoodFacts(q: string) {
       hits.map((h) => {
         const n = h.nutriments!;
         const brand = Array.isArray(h.brands) ? h.brands[0] : h.brands?.split(',')[0]?.trim();
+        const imageUrl = h.image_front_small_url || h.image_small_url;
         return FoodModel.findOneAndUpdate(
           { barcode: h.code },
           {
@@ -51,6 +55,8 @@ async function searchOpenFoodFacts(q: string) {
             sourceId: h.code,
             barcode: h.code,
             ...(brand ? { brand } : {}),
+            ...(imageUrl ? { imageUrl } : {}),
+            ...(h.quantity ? { packageSize: h.quantity } : {}),
             name: h.product_name!.trim(),
             kcal: n['energy-kcal_100g'] ?? 0,
             proteinG: n['proteins_100g'] ?? 0,
@@ -221,12 +227,19 @@ foodsRouter.get('/barcode/:code', async (req, res) => {
   if (existing) return res.json({ food: existing });
 
   const offRes = await fetch(
-    `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,nutriments,brands`,
+    `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,nutriments,brands,image_front_small_url,image_small_url,quantity`,
     { headers: { 'User-Agent': OFF_USER_AGENT } }
   );
   const offData = (await offRes.json()) as {
     status?: number;
-    product?: { product_name?: string; nutriments?: Record<string, number>; brands?: string };
+    product?: {
+      product_name?: string;
+      nutriments?: Record<string, number>;
+      brands?: string;
+      image_front_small_url?: string;
+      image_small_url?: string;
+      quantity?: string;
+    };
   };
 
   if (!offData.product || offData.status === 0) {
@@ -238,6 +251,7 @@ foodsRouter.get('/barcode/:code', async (req, res) => {
   // plus sub-brands) — the first entry is the one shoppers actually
   // recognize on the package, e.g. "Valio,Some Other Co".
   const brand = offData.product.brands?.split(',')[0]?.trim() || undefined;
+  const imageUrl = offData.product.image_front_small_url || offData.product.image_small_url;
   const food = await FoodModel.findOneAndUpdate(
     { barcode: code },
     {
@@ -245,6 +259,8 @@ foodsRouter.get('/barcode/:code', async (req, res) => {
       sourceId: code,
       barcode: code,
       ...(brand ? { brand } : {}),
+      ...(imageUrl ? { imageUrl } : {}),
+      ...(offData.product.quantity ? { packageSize: offData.product.quantity } : {}),
       name: offData.product.product_name?.trim() || `Tuntematon tuote (${code})`,
       kcal: n['energy-kcal_100g'] ?? 0,
       proteinG: n['proteins_100g'] ?? 0,

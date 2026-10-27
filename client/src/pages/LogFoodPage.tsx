@@ -843,10 +843,29 @@ export function LogFoodPage() {
               <button
                 key={food._id}
                 onClick={() => setSelected(food)}
-                className="block w-full rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-left transition hover:border-sand-300"
+                className="flex w-full items-center gap-3 rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-left transition hover:border-sand-300"
               >
-                <div className="font-medium text-ink">{food.name}</div>
-                <div className="text-xs text-ink-muted">{Math.round(food.kcal)} kcal / 100g</div>
+                {food.imageUrl ? (
+                  <img
+                    src={food.imageUrl}
+                    alt=""
+                    className="h-10 w-10 shrink-0 rounded-lg border border-sand-200 bg-white object-contain"
+                  />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-sand-200 bg-white text-base">
+                    🍽️
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="font-medium text-ink">
+                    {food.name}
+                    {food.brand && <span className="text-ink-muted"> · {food.brand}</span>}
+                  </div>
+                  <div className="text-xs text-ink-muted">
+                    {Math.round(food.kcal)} kcal / 100g
+                    {food.packageSize && ` · ${food.packageSize}`}
+                  </div>
+                </div>
               </button>
             ))}
           </div>

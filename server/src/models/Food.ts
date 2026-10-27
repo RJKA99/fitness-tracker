@@ -16,6 +16,8 @@ const foodSchema = new Schema({
   sourceId: { type: String, required: true }, // Fineli FOODID, EAN/barcode, or own _id for manual entries
   barcode: { type: String }, // only set for openfoodfacts entries
   brand: { type: String, trim: true }, // e.g. "Valio" — only set for openfoodfacts entries that have one
+  imageUrl: { type: String }, // product thumbnail, only set for openfoodfacts entries that have one
+  packageSize: { type: String, trim: true }, // e.g. "300g" — only set for openfoodfacts entries that have one
   name: { type: String, required: true, trim: true },
   kcal: { type: Number, required: true },
   proteinG: { type: Number, required: true },

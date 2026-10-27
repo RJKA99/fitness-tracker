@@ -95,6 +95,8 @@ export interface Food {
   sourceId: string;
   barcode?: string;
   brand?: string;
+  imageUrl?: string;
+  packageSize?: string;
   isFavorite?: boolean;
   unitWeightG?: number;
   unitLabel?: string;
