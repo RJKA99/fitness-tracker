@@ -22,9 +22,9 @@ interface Recap {
 
 function RecapTile({ title, recap }: { title: string; recap: Recap }) {
   return (
-    <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
-      <div className="mb-2 text-xs text-slate-400">{title}</div>
-      <div className="space-y-1 text-sm text-white">
+    <div className="flex-1 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+      <div className="mb-2 text-xs text-ink-muted">{title}</div>
+      <div className="space-y-1 text-sm text-ink">
         <div>
           🏋️ {recap.workoutCount} treeni{recap.workoutCount === 1 ? '' : 'ä'}
         </div>
@@ -36,7 +36,7 @@ function RecapTile({ title, recap }: { title: string; recap: Recap }) {
         )}
         {recap.avgKcalPerDay !== null && <div>🔥 {Math.round(recap.avgKcalPerDay)} kcal/pv ka.</div>}
         {recap.workoutCount === 0 && recap.weightChangeKg === null && recap.avgKcalPerDay === null && (
-          <div className="text-slate-500">Ei dataa</div>
+          <div className="text-ink-faint">Ei dataa</div>
         )}
       </div>
     </div>
@@ -161,7 +161,7 @@ export function ProgressPage() {
 
   return (
     <Layout>
-      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-white">
+      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-ink">
         <span>📈</span> Kehitys
       </h1>
 
@@ -170,28 +170,28 @@ export function ProgressPage() {
         <RecapTile title="📊 Viimeiset 30 päivää" recap={recap30} />
       </div>
 
-      <div className="mb-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-        <div className="mb-2 text-xs text-slate-400">📅 Aktiivisuus ({HEATMAP_WEEKS} viikkoa)</div>
+      <div className="mb-6 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+        <div className="mb-2 text-xs text-ink-muted">📅 Aktiivisuus ({HEATMAP_WEEKS} viikkoa)</div>
         <ActivityHeatmap activeDates={activeWorkoutDates} weeks={HEATMAP_WEEKS} />
-        <p className="mt-2 text-[11px] text-slate-500">Vihreä = tehty treeni sinä päivänä.</p>
+        <p className="mt-2 text-[11px] text-ink-faint">Vihreä = tehty treeni sinä päivänä.</p>
       </div>
 
       <select
         value={exerciseId}
         onChange={(e) => setExerciseId(e.target.value)}
-        className="mb-4 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-orange-500/60"
+        className="mb-4 w-full rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-ink outline-none focus:border-terracotta/60"
       >
         {exercises.map((ex) => (
-          <option key={ex._id} value={ex._id} className="bg-slate-900">
+          <option key={ex._id} value={ex._id} className="bg-white">
             {ex.name}
           </option>
         ))}
       </select>
 
-      {loadingHistory && <p className="text-sm text-slate-400">Ladataan...</p>}
+      {loadingHistory && <p className="text-sm text-ink-muted">Ladataan...</p>}
 
       {!loadingHistory && history.length === 0 && (
-        <p className="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-400">
+        <p className="rounded-2xl border border-sand-200 bg-sand-50 p-4 text-sm text-ink-muted">
           Ei kirjattua historiaa tälle liikkeelle vielä.
         </p>
       )}
@@ -200,29 +200,29 @@ export function ProgressPage() {
         <>
           {category === 'cardio' ? (
             <>
-              <div className="mb-3 rounded-2xl border border-white/10 bg-white/5 p-4">
-                <div className="mb-2 text-xs text-slate-400">⏱️ Minuutit per kerta</div>
+              <div className="mb-3 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+                <div className="mb-2 text-xs text-ink-muted">⏱️ Minuutit per kerta</div>
                 <LineChart values={totalMinutes} labels={dates} />
               </div>
-              <div className="mb-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-                <div className="mb-2 text-xs text-slate-400">🔥 Kcal per kerta</div>
+              <div className="mb-4 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+                <div className="mb-2 text-xs text-ink-muted">🔥 Kcal per kerta</div>
                 <LineChart values={totalKcal} labels={dates} />
               </div>
             </>
           ) : category === 'bodyweight' ? (
-            <div className="mb-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-              <div className="mb-2 text-xs text-slate-400">🔁 Parhaat toistot per kerta</div>
+            <div className="mb-4 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+              <div className="mb-2 text-xs text-ink-muted">🔁 Parhaat toistot per kerta</div>
               <LineChart values={maxReps} labels={dates} />
             </div>
           ) : (
             <>
-              <div className="mb-3 rounded-2xl border border-white/10 bg-white/5 p-4">
-                <div className="mb-2 text-xs text-slate-400">🏋️ Paras paino (kg) per kerta</div>
+              <div className="mb-3 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+                <div className="mb-2 text-xs text-ink-muted">🏋️ Paras paino (kg) per kerta</div>
                 <LineChart values={maxWeight} labels={dates} />
               </div>
-              <div className="mb-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-                <div className="mb-2 text-xs text-slate-400">🔁 Parhaat toistot per kerta</div>
-                <LineChart values={maxReps} labels={dates} color="#38bdf8" />
+              <div className="mb-4 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+                <div className="mb-2 text-xs text-ink-muted">🔁 Parhaat toistot per kerta</div>
+                <LineChart values={maxReps} labels={dates} color="#3E5842" />
               </div>
             </>
           )}
@@ -230,20 +230,20 @@ export function ProgressPage() {
           <button
             onClick={analyzeProgress}
             disabled={loadingInsight}
-            className="mb-4 w-full rounded-xl border border-orange-500/40 bg-white/5 py-2.5 text-sm font-medium text-orange-400 transition hover:border-orange-500/70 disabled:opacity-50"
+            className="mb-4 w-full rounded-xl border border-terracotta/40 bg-sand-50 py-2.5 text-sm font-medium text-terracotta transition hover:border-terracotta/70 disabled:opacity-50"
           >
             {loadingInsight ? 'Analysoidaan...' : '✨ Analysoi kehitys'}
           </button>
-          {insightError && <p className="mb-4 text-sm text-red-400">{insightError}</p>}
+          {insightError && <p className="mb-4 text-sm text-red-600">{insightError}</p>}
           {insight && (
-            <div className="mb-4 rounded-2xl border border-orange-500/40 bg-white/5 p-4">
-              <p className={`whitespace-pre-line text-sm text-slate-200 ${!insightExpanded ? 'line-clamp-4' : ''}`}>
+            <div className="mb-4 rounded-2xl border border-terracotta/40 bg-sand-50 p-4">
+              <p className={`whitespace-pre-line text-sm text-ink ${!insightExpanded ? 'line-clamp-4' : ''}`}>
                 {insight}
               </p>
               {insight.length > INSIGHT_PREVIEW_CHARS && (
                 <button
                   onClick={() => setInsightExpanded((v) => !v)}
-                  className="mt-2 text-xs font-medium text-orange-400 hover:text-orange-300"
+                  className="mt-2 text-xs font-medium text-terracotta hover:text-terracotta-300"
                 >
                   {insightExpanded ? 'Näytä vähemmän' : 'Lue lisää'}
                 </button>
@@ -253,19 +253,19 @@ export function ProgressPage() {
         </>
       )}
 
-      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-white">
+      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-ink">
         <span>⚖️</span> Paino
       </h2>
       {weightHistory.length === 0 ? (
-        <p className="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-400">
+        <p className="rounded-2xl border border-sand-200 bg-sand-50 p-4 text-sm text-ink-muted">
           Ei painohistoriaa viimeisen {WEIGHT_HISTORY_DAYS} päivän ajalta.
         </p>
       ) : (
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="rounded-2xl border border-sand-200 bg-sand-50 p-4">
           <LineChart
             values={weightHistory.map((w) => w.weightKg)}
             labels={weightHistory.map((w) => shortDate(w.date))}
-            color="#38bdf8"
+            color="#3E5842"
           />
         </div>
       )}

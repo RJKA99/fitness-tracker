@@ -104,21 +104,21 @@ export function CalendarPage() {
 
   return (
     <Layout>
-      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-white">
+      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-ink">
         <span>📅</span> Kalenteri
       </h1>
 
       {prBanner.length > 0 && (
-        <div className="mb-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
+        <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-100 p-4">
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-sm font-semibold text-amber-300">🎉 Uusi ennätys!</span>
-            <button onClick={() => setPrBanner([])} className="text-xs text-amber-300/70 hover:text-amber-300">
+            <span className="text-sm font-semibold text-amber-700">🎉 Uusi ennätys!</span>
+            <button onClick={() => setPrBanner([])} className="text-xs text-amber-700/70 hover:text-amber-700">
               Sulje
             </button>
           </div>
           <div className="space-y-0.5">
             {prBanner.map((r) => (
-              <div key={r.exerciseId} className="text-sm text-slate-200">
+              <div key={r.exerciseId} className="text-sm text-ink">
                 {r.exerciseName}: {r.value}
                 {r.metric === 'weight' ? ' kg' : ' toistoa'}
               </div>
@@ -128,16 +128,16 @@ export function CalendarPage() {
       )}
 
       <div className="mb-3 flex items-center justify-between">
-        <button onClick={prevMonth} className="rounded-lg bg-white/5 px-3 py-1.5 text-white">
+        <button onClick={prevMonth} className="rounded-lg bg-sand-50 px-3 py-1.5 text-ink">
           ‹
         </button>
-        <span className="font-medium text-white">{monthLabel(year, month)}</span>
-        <button onClick={nextMonth} className="rounded-lg bg-white/5 px-3 py-1.5 text-white">
+        <span className="font-medium text-ink">{monthLabel(year, month)}</span>
+        <button onClick={nextMonth} className="rounded-lg bg-sand-50 px-3 py-1.5 text-ink">
           ›
         </button>
       </div>
 
-      <div className="mb-1 grid grid-cols-7 text-center text-xs text-slate-500">
+      <div className="mb-1 grid grid-cols-7 text-center text-xs text-ink-faint">
         {WEEKDAY_LABELS.map((d) => (
           <div key={d}>{d}</div>
         ))}
@@ -157,15 +157,15 @@ export function CalendarPage() {
                 setShowForm(false);
               }}
               className={`flex aspect-square flex-col items-center justify-center rounded-lg text-sm transition ${
-                !cell.isCurrentMonth ? 'text-slate-700' : 'text-slate-200'
-              } ${isSelected ? 'bg-orange-500/20 ring-1 ring-orange-500/50' : 'hover:bg-white/5'} ${
-                cell.isToday ? 'font-bold text-orange-400' : ''
+                !cell.isCurrentMonth ? 'text-ink-whisper' : 'text-ink'
+              } ${isSelected ? 'bg-terracotta/20 ring-1 ring-terracotta/50' : 'hover:bg-sand-50'} ${
+                cell.isToday ? 'font-bold text-terracotta' : ''
               }`}
             >
               {cell.day}
               <span className="mt-0.5 flex h-1.5 gap-0.5">
-                {hasDone && <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />}
-                {hasPlanned && <span className="h-1.5 w-1.5 rounded-full border border-amber-400" />}
+                {hasDone && <span className="h-1.5 w-1.5 rounded-full bg-forest" />}
+                {hasPlanned && <span className="h-1.5 w-1.5 rounded-full border border-amber-500" />}
               </span>
             </button>
           );
@@ -173,46 +173,46 @@ export function CalendarPage() {
       </div>
 
       <div className="mt-5">
-        <h2 className="mb-2 font-medium text-white">{formatDate(selectedDate)}</h2>
+        <h2 className="mb-2 font-medium text-ink">{formatDate(selectedDate)}</h2>
 
         <div className="space-y-2">
           {selectedWorkouts.map((w) => (
-            <div key={w._id} className="rounded-xl border border-white/10 bg-white/5 p-3">
+            <div key={w._id} className="rounded-xl border border-sand-200 bg-sand-50 p-3">
               <div className="mb-1 flex items-center justify-between">
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs ${
-                    w.status === 'planned' ? 'bg-amber-400/15 text-amber-400' : 'bg-orange-500/15 text-orange-400'
+                    w.status === 'planned' ? 'bg-amber-100 text-amber-700' : 'bg-forest-100 text-forest-700'
                   }`}
                 >
                   {w.status === 'planned' ? 'Suunniteltu' : 'Tehty'}
                 </span>
                 <div className="flex gap-2">
                   {w.status === 'planned' && (
-                    <button onClick={() => markDone(w._id)} className="text-sm text-orange-400">
+                    <button onClick={() => markDone(w._id)} className="text-sm text-terracotta">
                       Merkitse tehdyksi
                     </button>
                   )}
-                  <Link to={`/treeni/${w._id}`} className="text-sm text-orange-400">
+                  <Link to={`/treeni/${w._id}`} className="text-sm text-terracotta">
                     Muokkaa
                   </Link>
-                  <button onClick={() => deleteWorkout(w._id)} className="text-sm text-red-400">
+                  <button onClick={() => deleteWorkout(w._id)} className="text-sm text-red-600">
                     Poista
                   </button>
                 </div>
               </div>
-              {w.name && <p className="mb-0.5 font-medium text-white">{w.name}</p>}
-              <p className="text-sm text-slate-300">{formatEntries(w.entries)}</p>
+              {w.name && <p className="mb-0.5 font-medium text-ink">{w.name}</p>}
+              <p className="text-sm text-ink-soft">{formatEntries(w.entries)}</p>
             </div>
           ))}
           {selectedWorkouts.length === 0 && !showForm && (
-            <p className="text-sm text-slate-500">Ei treenejä tälle päivälle.</p>
+            <p className="text-sm text-ink-faint">Ei treenejä tälle päivälle.</p>
           )}
         </div>
 
         {!showForm ? (
           <button
             onClick={() => setShowForm(true)}
-            className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 py-2.5 text-sm font-medium text-orange-400"
+            className="mt-3 w-full rounded-xl border border-sand-200 bg-sand-50 py-2.5 text-sm font-medium text-terracotta"
           >
             + Lisää treeni
           </button>

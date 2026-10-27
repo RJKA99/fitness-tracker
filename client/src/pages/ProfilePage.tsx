@@ -14,7 +14,7 @@ const ACTIVITY_LEVELS: { value: ActivityLevel; label: string }[] = [
 ];
 
 const inputClass =
-  'w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none transition focus:border-orange-500/60 focus:ring-2 focus:ring-orange-500/20';
+  'w-full rounded-lg border border-sand-200 bg-sand-50 px-3 py-2.5 text-ink placeholder-ink-faint outline-none transition focus:border-terracotta/60 focus:ring-2 focus:ring-terracotta/20';
 
 export function ProfilePage() {
   const [heightCm, setHeightCm] = useState('');
@@ -146,13 +146,13 @@ export function ProfilePage() {
 
   return (
     <Layout>
-      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-white">
+      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-ink">
         <span>👤</span> Profiili
       </h1>
 
-      <form onSubmit={save} className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <form onSubmit={save} className="space-y-3 rounded-2xl border border-sand-200 bg-sand-50 p-4">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">Pituus (cm)</label>
+          <label className="mb-1 block text-xs font-medium text-ink-muted">Pituus (cm)</label>
           <input
             type="number"
             required
@@ -163,7 +163,7 @@ export function ProfilePage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">Syntymäaika</label>
+          <label className="mb-1 block text-xs font-medium text-ink-muted">Syntymäaika</label>
           <input
             type="date"
             required
@@ -173,49 +173,49 @@ export function ProfilePage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">Sukupuoli</label>
+          <label className="mb-1 block text-xs font-medium text-ink-muted">Sukupuoli</label>
           <select value={sex} onChange={(e) => setSex(e.target.value as Sex)} className={inputClass}>
-            <option value="male" className="bg-slate-900">
+            <option value="male" className="bg-white">
               Mies
             </option>
-            <option value="female" className="bg-slate-900">
+            <option value="female" className="bg-white">
               Nainen
             </option>
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">Aktiivisuus</label>
+          <label className="mb-1 block text-xs font-medium text-ink-muted">Aktiivisuus</label>
           <select
             value={activityLevel}
             onChange={(e) => setActivityLevel(e.target.value as ActivityLevel)}
             className={inputClass}
           >
             {ACTIVITY_LEVELS.map((a) => (
-              <option key={a.value} value={a.value} className="bg-slate-900">
+              <option key={a.value} value={a.value} className="bg-white">
                 {a.label}
               </option>
             ))}
           </select>
         </div>
 
-        {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p>}
+        {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
 
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-lg bg-orange-500 py-2.5 font-medium text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
+          className="w-full rounded-lg bg-terracotta py-2.5 font-medium text-white transition hover:bg-terracotta-400 disabled:opacity-50"
         >
           {saving ? '...' : 'Tallenna'}
         </button>
-        {saved && <p className="text-center text-sm text-orange-400">Tallennettu!</p>}
+        {saved && <p className="text-center text-sm text-terracotta">Tallennettu!</p>}
       </form>
 
-      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-white">
+      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-ink">
         <span>🔒</span> Vaihda salasana
       </h2>
-      <form onSubmit={changePassword} className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <form onSubmit={changePassword} className="space-y-3 rounded-2xl border border-sand-200 bg-sand-50 p-4">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">Nykyinen salasana</label>
+          <label className="mb-1 block text-xs font-medium text-ink-muted">Nykyinen salasana</label>
           <input
             type="password"
             required
@@ -226,7 +226,7 @@ export function ProfilePage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">Uusi salasana (väh. 8 merkkiä)</label>
+          <label className="mb-1 block text-xs font-medium text-ink-muted">Uusi salasana (väh. 8 merkkiä)</label>
           <input
             type="password"
             required
@@ -237,7 +237,7 @@ export function ProfilePage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">Vahvista uusi salasana</label>
+          <label className="mb-1 block text-xs font-medium text-ink-muted">Vahvista uusi salasana</label>
           <input
             type="password"
             required
@@ -248,50 +248,50 @@ export function ProfilePage() {
           />
         </div>
 
-        {passwordError && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">{passwordError}</p>}
+        {passwordError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{passwordError}</p>}
 
         <button
           type="submit"
           disabled={passwordSaving}
-          className="w-full rounded-lg bg-orange-500 py-2.5 font-medium text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
+          className="w-full rounded-lg bg-terracotta py-2.5 font-medium text-white transition hover:bg-terracotta-400 disabled:opacity-50"
         >
           {passwordSaving ? '...' : 'Vaihda salasana'}
         </button>
-        {passwordSaved && <p className="text-center text-sm text-orange-400">Salasana vaihdettu!</p>}
+        {passwordSaved && <p className="text-center text-sm text-terracotta">Salasana vaihdettu!</p>}
       </form>
 
-      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-white">
+      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-ink">
         <span>📦</span> Oma data
       </h2>
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-        <p className="mb-3 text-sm text-slate-400">
+      <div className="rounded-2xl border border-sand-200 bg-sand-50 p-4">
+        <p className="mb-3 text-sm text-ink-muted">
           Lataa koko historiasi (treenit, ruoka, paino, askeleet) yhtenä JSON-tiedostona.
         </p>
         <button
           onClick={exportData}
           disabled={exporting}
-          className="w-full rounded-lg border border-white/10 py-2.5 text-sm font-medium text-white transition hover:border-white/20 disabled:opacity-50"
+          className="w-full rounded-lg border border-sand-200 py-2.5 text-sm font-medium text-ink transition hover:border-sand-300 disabled:opacity-50"
         >
           {exporting ? 'Kootaan...' : 'Vie oma data (JSON)'}
         </button>
       </div>
 
-      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-white">
+      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-ink">
         <span>🔑</span> API-avaimet
       </h2>
-      <p className="mb-3 text-sm text-slate-400">
+      <p className="mb-3 text-sm text-ink-muted">
         API-avainta käytetään esim. Apple Health -askelsynkkaukseen iOS Shortcuts -automaatiosta.
       </p>
 
       {createdKey && (
-        <div className="mb-3 rounded-xl border border-orange-500/40 bg-white/5 p-3">
-          <p className="mb-1 text-xs text-orange-400">
+        <div className="mb-3 rounded-xl border border-terracotta/40 bg-sand-50 p-3">
+          <p className="mb-1 text-xs text-terracotta">
             Avain näytetään vain kerran — kopioi se nyt Shortcutsiin, sitä ei voi hakea uudelleen.
           </p>
-          <code className="block break-all rounded-lg bg-black/30 px-2 py-1.5 text-xs text-white">{createdKey}</code>
+          <code className="block break-all rounded-lg bg-sand-200 px-2 py-1.5 text-xs text-ink">{createdKey}</code>
           <button
             onClick={() => setCreatedKey(null)}
-            className="mt-2 text-xs text-slate-400 transition hover:text-slate-200"
+            className="mt-2 text-xs text-ink-muted transition hover:text-ink"
           >
             Piilota
           </button>
@@ -302,18 +302,18 @@ export function ProfilePage() {
         {apiKeys.map((key) => (
           <div
             key={key._id}
-            className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5"
+            className="flex items-center justify-between rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5"
           >
             <div>
-              <div className="text-sm font-medium text-white">{key.name}</div>
-              <div className="text-xs text-slate-500">
+              <div className="text-sm font-medium text-ink">{key.name}</div>
+              <div className="text-xs text-ink-faint">
                 {key.keyPrefix}… · {key.lastUsedAt ? `käytetty ${formatDate(key.lastUsedAt)}` : 'ei käytetty'}
               </div>
             </div>
             <button
               onClick={() => revokeApiKey(key._id)}
               disabled={revokingKeyId === key._id}
-              className="text-sm text-red-400 disabled:opacity-50"
+              className="text-sm text-red-600 disabled:opacity-50"
             >
               {revokingKeyId === key._id ? '...' : 'Poista'}
             </button>
@@ -332,7 +332,7 @@ export function ProfilePage() {
         <button
           onClick={createApiKey}
           disabled={creatingKey}
-          className="shrink-0 rounded-lg bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15 disabled:opacity-50"
+          className="shrink-0 rounded-lg bg-sand-100 px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-sand-200 disabled:opacity-50"
         >
           {creatingKey ? '...' : 'Luo'}
         </button>

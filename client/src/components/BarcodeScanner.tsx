@@ -94,13 +94,13 @@ export function BarcodeScanner({
   }, []);
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
+    <div className="rounded-2xl border border-sand-200 bg-sand-50 p-3">
       <video ref={videoRef} className="w-full rounded-xl bg-black" muted playsInline />
-      {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
-      <p className="mt-2 text-center text-xs text-slate-400">Kohdista viivakoodi kameraan</p>
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      <p className="mt-2 text-center text-xs text-ink-muted">Kohdista viivakoodi kameraan</p>
       <button
         onClick={onClose}
-        className="mt-2 w-full rounded-xl border border-white/10 py-2 text-sm text-slate-300"
+        className="mt-2 w-full rounded-xl border border-sand-200 py-2 text-sm text-ink-soft"
       >
         Peruuta
       </button>

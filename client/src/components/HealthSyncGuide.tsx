@@ -1,18 +1,18 @@
 export function HealthSyncGuide() {
   return (
-    <details className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300 [&_summary]:cursor-pointer">
-      <summary className="flex items-center gap-2 font-semibold text-white">
+    <details className="mt-3 rounded-2xl border border-sand-200 bg-sand-50 p-4 text-sm text-ink-soft [&_summary]:cursor-pointer">
+      <summary className="flex items-center gap-2 font-semibold text-ink">
         <span>📘</span> Ohje: Apple Health -askelsynkka (vain iPhone)
       </summary>
 
       <div className="mt-4 space-y-5">
-        <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-xs text-amber-300">
+        <p className="rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-700">
           Tämä ohje toimii vain iPhonella — Shortcuts-sovellus ja Apple Health ovat iOS:n omia
           ominaisuuksia, ei saatavilla Androidilla. Android-käyttäjät voivat edelleen syöttää askeleet
           käsin Tänään-sivulta.
         </p>
         <section>
-          <h3 className="mb-1 font-medium text-white">1. Hae API-avain</h3>
+          <h3 className="mb-1 font-medium text-ink">1. Hae API-avain</h3>
           <p>
             Luo avain yllä olevasta "API-avaimet"-osiosta (esim. nimellä "Shortcuts"). Kopioi se heti —
             sitä näytetään vain kerran.
@@ -20,7 +20,7 @@ export function HealthSyncGuide() {
         </section>
 
         <section>
-          <h3 className="mb-1 font-medium text-white">2. Rakenna pikakuvake puhelimessa</h3>
+          <h3 className="mb-1 font-medium text-ink">2. Rakenna pikakuvake puhelimessa</h3>
           <p className="mb-2">
             Shortcuts-sovellus → "+" → lisää toiminnot tässä <strong>tarkassa järjestyksessä</strong>:
           </p>
@@ -70,7 +70,7 @@ export function HealthSyncGuide() {
         </section>
 
         <section>
-          <h3 className="mb-1 font-medium text-white">3. Tallenna ja testaa</h3>
+          <h3 className="mb-1 font-medium text-ink">3. Tallenna ja testaa</h3>
           <p>
             Nimeä pikakuvake (esim. "Askelsynkka") ja paina "Done". Paina sitten ▶ (Play) testataksesi.
             iOS saattaa kysyä lupaa lähettää terveystietoja — valitse <strong>"Always Allow"</strong>.
@@ -80,7 +80,7 @@ export function HealthSyncGuide() {
         </section>
 
         <section>
-          <h3 className="mb-1 font-medium text-white">4. Automatisoi joka ilta</h3>
+          <h3 className="mb-1 font-medium text-ink">4. Automatisoi joka ilta</h3>
           <p>
             Shortcuts → "Automaatio"-välilehti → "+" → "Luo henkilökohtainen automaatio" →{' '}
             <strong>Kellonaika</strong> (esim. 23:00, Toista: Päivittäin) → "Lisää toiminto" → valitse
@@ -90,7 +90,7 @@ export function HealthSyncGuide() {
         </section>
 
         <section>
-          <h3 className="mb-1 font-medium text-white">Yleisimmät virheet</h3>
+          <h3 className="mb-1 font-medium text-ink">Yleisimmät virheet</h3>
           <ul className="list-disc space-y-1 pl-5">
             <li>
               <strong>Virhe "steps (number) are required"</strong> vaikka arvo näyttää oikealta → steps-

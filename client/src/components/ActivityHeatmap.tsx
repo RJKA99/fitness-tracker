@@ -25,7 +25,7 @@ export function ActivityHeatmap({ activeDates, weeks = 16 }: { activeDates: Set<
                 key={iso}
                 title={iso}
                 className={`h-[13px] w-[13px] rounded-[3px] ${
-                  isFuture ? 'bg-transparent' : isActive ? 'bg-orange-400' : 'bg-white/5'
+                  isFuture ? 'bg-transparent' : isActive ? 'bg-forest' : 'bg-sand-50'
                 }`}
               />
             );

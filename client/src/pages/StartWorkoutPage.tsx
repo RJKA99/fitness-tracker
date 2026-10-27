@@ -41,17 +41,17 @@ export function StartWorkoutPage() {
   if (!workout || !exercises) {
     return (
       <Layout>
-        <p className="text-sm text-slate-400">Ladataan...</p>
+        <p className="text-sm text-ink-muted">Ladataan...</p>
       </Layout>
     );
   }
 
   return (
     <Layout>
-      <h1 className="mb-1 flex items-center gap-2 text-xl font-bold text-white">
+      <h1 className="mb-1 flex items-center gap-2 text-xl font-bold text-ink">
         <span>🏋️</span> {workout.name || 'Treeni'}
       </h1>
-      <p className="mb-4 text-sm text-slate-400">{formatDate(workout.date)}</p>
+      <p className="mb-4 text-sm text-ink-muted">{formatDate(workout.date)}</p>
 
       <WorkoutForm
         exercises={exercises}

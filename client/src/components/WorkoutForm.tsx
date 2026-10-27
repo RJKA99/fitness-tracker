@@ -211,17 +211,17 @@ export function WorkoutForm({
         <select
           value={selectedExerciseId}
           onChange={(e) => setSelectedExerciseId(e.target.value)}
-          className="min-w-0 flex-1 truncate rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-orange-500/60"
+          className="min-w-0 flex-1 truncate rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-ink outline-none focus:border-terracotta/60"
         >
           {exercises.map((ex) => (
-            <option key={ex._id} value={ex._id} className="bg-slate-900">
+            <option key={ex._id} value={ex._id} className="bg-white">
               {ex.name}
             </option>
           ))}
         </select>
         <button
           onClick={addEntry}
-          className="shrink-0 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
+          className="shrink-0 rounded-xl bg-sand-100 px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-sand-200"
         >
           Lisää liike
         </button>
@@ -230,26 +230,26 @@ export function WorkoutForm({
       {!showNewExercise ? (
         <button
           onClick={() => setShowNewExercise(true)}
-          className="mb-4 text-sm text-orange-400 transition hover:text-orange-300"
+          className="mb-4 text-sm text-terracotta transition hover:text-terracotta-300"
         >
           + Uusi liike
         </button>
       ) : (
-        <div className="mb-4 flex gap-2 rounded-xl border border-white/10 bg-white/5 p-2.5">
+        <div className="mb-4 flex gap-2 rounded-xl border border-sand-200 bg-sand-50 p-2.5">
           <input
             type="text"
             placeholder="Liikkeen nimi"
             value={newExerciseName}
             onChange={(e) => setNewExerciseName(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-orange-500/60"
+            className="min-w-0 flex-1 rounded-lg border border-sand-200 bg-sand-50 px-2.5 py-1.5 text-sm text-ink outline-none focus:border-terracotta/60"
           />
           <select
             value={newExerciseCategory}
             onChange={(e) => setNewExerciseCategory(e.target.value)}
-            className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white outline-none"
+            className="rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-sm text-ink outline-none"
           >
             {CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value} className="bg-slate-900">
+              <option key={c.value} value={c.value} className="bg-white">
                 {c.label}
               </option>
             ))}
@@ -257,7 +257,7 @@ export function WorkoutForm({
           <button
             onClick={createExercise}
             disabled={creatingExercise}
-            className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
+            className="rounded-lg bg-terracotta px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
           >
             {creatingExercise ? '...' : 'Lisää'}
           </button>
@@ -266,10 +266,10 @@ export function WorkoutForm({
 
       <div className="space-y-3">
         {entries.map((entry, entryIdx) => (
-          <div key={entryIdx} className="rounded-xl border border-white/10 bg-white/5 p-3">
+          <div key={entryIdx} className="rounded-xl border border-sand-200 bg-sand-50 p-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-medium text-white">{exerciseName(entry.exerciseId)}</span>
-              <button onClick={() => removeEntry(entryIdx)} className="text-sm text-red-400">
+              <span className="font-medium text-ink">{exerciseName(entry.exerciseId)}</span>
+              <button onClick={() => removeEntry(entryIdx)} className="text-sm text-red-600">
                 Poista
               </button>
             </div>
@@ -279,69 +279,69 @@ export function WorkoutForm({
                 if (kind === 'cardio') {
                   return (
                     <div key={setIdx} className="flex items-center gap-2">
-                      <span className="w-5 text-sm text-slate-500">{setIdx + 1}.</span>
+                      <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
                       <input
                         type="number"
                         inputMode="decimal"
                         placeholder="min"
                         value={set.minutes || ''}
                         onChange={(e) => updateSet(entryIdx, setIdx, 'minutes', Number(e.target.value))}
-                        className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-orange-500/60"
+                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
                       />
-                      <span className="text-xs text-slate-500">min</span>
+                      <span className="text-xs text-ink-faint">min</span>
                       <input
                         type="number"
                         inputMode="decimal"
                         placeholder="kcal"
                         value={set.kcal || ''}
                         onChange={(e) => updateSet(entryIdx, setIdx, 'kcal', Number(e.target.value))}
-                        className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-orange-500/60"
+                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
                       />
-                      <span className="text-xs text-slate-500">kcal</span>
+                      <span className="text-xs text-ink-faint">kcal</span>
                     </div>
                   );
                 }
                 if (kind === 'bodyweight') {
                   return (
                     <div key={setIdx} className="flex items-center gap-2">
-                      <span className="w-5 text-sm text-slate-500">{setIdx + 1}.</span>
+                      <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
                       <input
                         type="number"
                         inputMode="numeric"
                         placeholder="toistot"
                         value={set.reps || ''}
                         onChange={(e) => updateSet(entryIdx, setIdx, 'reps', Number(e.target.value))}
-                        className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-orange-500/60"
+                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
                       />
-                      <span className="text-xs text-slate-500">toistoa</span>
+                      <span className="text-xs text-ink-faint">toistoa</span>
                     </div>
                   );
                 }
                 return (
                   <div key={setIdx} className="flex items-center gap-2">
-                    <span className="w-5 text-sm text-slate-500">{setIdx + 1}.</span>
+                    <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
                     <input
                       type="number"
                       inputMode="decimal"
                       placeholder="kg"
                       value={set.weightKg || ''}
                       onChange={(e) => updateSet(entryIdx, setIdx, 'weightKg', Number(e.target.value))}
-                      className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-orange-500/60"
+                      className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
                     />
-                    <span className="text-slate-500">×</span>
+                    <span className="text-ink-faint">×</span>
                     <input
                       type="number"
                       inputMode="numeric"
                       placeholder="toistot"
                       value={set.reps || ''}
                       onChange={(e) => updateSet(entryIdx, setIdx, 'reps', Number(e.target.value))}
-                      className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-orange-500/60"
+                      className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
                     />
                   </div>
                 );
               })}
             </div>
-            <button onClick={() => addSet(entryIdx)} className="mt-2 text-sm text-orange-400">
+            <button onClick={() => addSet(entryIdx)} className="mt-2 text-sm text-terracotta">
               + Lisää sarja
             </button>
           </div>
@@ -352,13 +352,13 @@ export function WorkoutForm({
         <button
           onClick={save}
           disabled={saving}
-          className="mt-4 w-full rounded-xl bg-orange-500 py-2.5 font-medium text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
+          className="mt-4 w-full rounded-xl bg-terracotta py-2.5 font-medium text-white transition hover:bg-terracotta-400 disabled:opacity-50"
         >
           {saving ? '...' : saveLabel}
         </button>
       )}
-      {saved && <p className="mt-2 text-center text-sm text-orange-400">Tallennettu!</p>}
-      {!saved && autosaved && <p className="mt-2 text-center text-xs text-slate-500">Tallennettu automaattisesti</p>}
+      {saved && <p className="mt-2 text-center text-sm text-terracotta">Tallennettu!</p>}
+      {!saved && autosaved && <p className="mt-2 text-center text-xs text-ink-faint">Tallennettu automaattisesti</p>}
     </div>
   );
 }

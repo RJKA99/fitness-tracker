@@ -49,8 +49,8 @@ export function StepsCard({
 
   if (mode === 'edit') {
     return (
-      <div className="rounded-2xl border border-orange-500/40 bg-white/5 p-4">
-        <div className="mb-2 text-xs text-slate-400">👟 Askeleet</div>
+      <div className="rounded-2xl border border-terracotta/40 bg-sand-50 p-4">
+        <div className="mb-2 text-xs text-ink-muted">👟 Askeleet</div>
         <div className="flex items-center gap-1.5">
           <input
             autoFocus
@@ -60,14 +60,14 @@ export function StepsCard({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && save()}
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-white outline-none focus:border-orange-500/60"
+            className="min-w-0 flex-1 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1 text-ink outline-none focus:border-terracotta/60"
           />
-          <button onClick={save} disabled={saving} className="rounded-lg bg-orange-500 px-2 py-1 text-sm font-medium text-slate-950">
+          <button onClick={save} disabled={saving} className="rounded-lg bg-terracotta px-2 py-1 text-sm font-medium text-white">
             ✓
           </button>
           <button
             onClick={() => setMode(healthConnected ? 'history' : 'view')}
-            className="rounded-lg bg-white/10 px-2 py-1 text-sm text-slate-300"
+            className="rounded-lg bg-sand-100 px-2 py-1 text-sm text-ink-soft"
           >
             ✕
           </button>
@@ -78,23 +78,23 @@ export function StepsCard({
 
   if (mode === 'history') {
     return (
-      <div className="col-span-2 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="col-span-2 rounded-2xl border border-sand-200 bg-sand-50 p-4">
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-xs text-slate-400">👟 Askelhistoria</span>
-          <button onClick={() => setMode('view')} className="text-xs text-slate-400">
+          <span className="text-xs text-ink-muted">👟 Askelhistoria</span>
+          <button onClick={() => setMode('view')} className="text-xs text-ink-muted">
             Sulje
           </button>
         </div>
         <div className="max-h-48 space-y-1 overflow-y-auto">
-          {history.length === 0 && <p className="text-sm text-slate-500">Ei dataa viimeisen {HISTORY_DAYS} päivän ajalta.</p>}
+          {history.length === 0 && <p className="text-sm text-ink-faint">Ei dataa viimeisen {HISTORY_DAYS} päivän ajalta.</p>}
           {history.map((entry) => (
             <div key={entry._id} className="flex justify-between text-sm">
-              <span className="text-slate-400">{formatDate(entry.date)}</span>
-              <span className="text-white">{entry.steps.toLocaleString('fi-FI')}</span>
+              <span className="text-ink-muted">{formatDate(entry.date)}</span>
+              <span className="text-ink">{entry.steps.toLocaleString('fi-FI')}</span>
             </div>
           ))}
         </div>
-        <button onClick={startEdit} className="mt-3 w-full rounded-lg border border-white/10 py-1.5 text-xs text-orange-400">
+        <button onClick={startEdit} className="mt-3 w-full rounded-lg border border-sand-200 py-1.5 text-xs text-terracotta">
           ✏️ Muokkaa tätä päivää manuaalisesti
         </button>
       </div>
@@ -104,10 +104,10 @@ export function StepsCard({
   return (
     <button
       onClick={healthConnected ? openHistory : startEdit}
-      className="rounded-2xl border border-white/10 bg-white/5 p-4 text-left transition hover:border-white/20"
+      className="rounded-2xl border border-sand-200 bg-sand-50 p-4 text-left transition hover:border-sand-300"
     >
-      <div className="text-xs text-slate-400">👟 Askeleet</div>
-      <div className="text-lg font-semibold text-white">{steps !== null ? steps.toLocaleString('fi-FI') : '—'}</div>
+      <div className="text-xs text-ink-muted">👟 Askeleet</div>
+      <div className="text-lg font-semibold text-ink">{steps !== null ? steps.toLocaleString('fi-FI') : '—'}</div>
     </button>
   );
 }

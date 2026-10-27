@@ -60,29 +60,29 @@ export function SupplementsCard({
       return acc;
     }, {});
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="rounded-2xl border border-sand-200 bg-sand-50 p-4">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-sm font-medium text-slate-300">📖 Tietoa hivenaineista</span>
-          <button onClick={() => setMode('view')} className="text-xs text-slate-400">
+          <span className="text-sm font-medium text-ink-soft">📖 Tietoa hivenaineista</span>
+          <button onClick={() => setMode('view')} className="text-xs text-ink-muted">
             Sulje
           </button>
         </div>
         <div className="max-h-80 space-y-4 overflow-y-auto pr-1">
           {Object.entries(byCategory).map(([category, items]) => (
             <div key={category}>
-              <div className="mb-1.5 text-xs font-medium text-slate-400">{CATEGORY_LABELS[category] ?? category}</div>
+              <div className="mb-1.5 text-xs font-medium text-ink-muted">{CATEGORY_LABELS[category] ?? category}</div>
               <div className="space-y-2">
                 {items.map((s) => (
                   <div key={s.name}>
-                    <div className="text-sm font-medium text-white">{s.name}</div>
-                    <p className="text-xs text-slate-400">{s.summary}</p>
+                    <div className="text-sm font-medium text-ink">{s.name}</div>
+                    <p className="text-xs text-ink-muted">{s.summary}</p>
                   </div>
                 ))}
               </div>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-[11px] text-slate-500">
+        <p className="mt-3 text-[11px] text-ink-faint">
           Yleistä tietoa, ei lääketieteellinen suositus tai yksilöllinen neuvo.
         </p>
       </div>
@@ -91,15 +91,15 @@ export function SupplementsCard({
 
   if (mode === 'add') {
     return (
-      <div className="rounded-2xl border border-orange-500/40 bg-white/5 p-4">
-        <div className="mb-2 text-xs text-slate-400">💊 Lisää lisäravinne</div>
+      <div className="rounded-2xl border border-terracotta/40 bg-sand-50 p-4">
+        <div className="mb-2 text-xs text-ink-muted">💊 Lisää lisäravinne</div>
         <input
           list="supplement-names"
           type="text"
           placeholder="Nimi (esim. D-vitamiini)"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-orange-500/60"
+          className="mb-2 w-full rounded-lg border border-sand-200 bg-sand-50 px-2.5 py-1.5 text-sm text-ink outline-none focus:border-terracotta/60"
         />
         <datalist id="supplement-names">
           {SUPPLEMENT_REFERENCE.map((s) => (
@@ -114,15 +114,15 @@ export function SupplementsCard({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && save()}
-            className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-orange-500/60"
+            className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-sm text-ink outline-none focus:border-terracotta/60"
           />
           <select
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
-            className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-orange-500/60"
+            className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-sm text-ink outline-none focus:border-terracotta/60"
           >
             {UNITS.map((u) => (
-              <option key={u} value={u} className="bg-slate-900">
+              <option key={u} value={u} className="bg-white">
                 {u}
               </option>
             ))}
@@ -131,14 +131,14 @@ export function SupplementsCard({
         <div className="flex gap-2">
           <button
             onClick={() => setMode('view')}
-            className="flex-1 rounded-lg border border-white/10 py-1.5 text-sm text-slate-300"
+            className="flex-1 rounded-lg border border-sand-200 py-1.5 text-sm text-ink-soft"
           >
             Peruuta
           </button>
           <button
             onClick={save}
             disabled={saving}
-            className="flex-1 rounded-lg bg-orange-500 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
+            className="flex-1 rounded-lg bg-terracotta py-1.5 text-sm font-medium text-white disabled:opacity-50"
           >
             {saving ? '...' : 'Lisää'}
           </button>
@@ -148,39 +148,39 @@ export function SupplementsCard({
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+    <div className="rounded-2xl border border-sand-200 bg-sand-50 p-4">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs text-slate-400">
+        <span className="text-xs text-ink-muted">
           💊 Lisäravinteet tänään
           {streakDays > 0 && (
-            <span className="ml-1.5 text-amber-400">
+            <span className="ml-1.5 text-amber-700">
               · 🔥 {streakDays} päivä{streakDays === 1 ? '' : 'ä'} putkeen
             </span>
           )}
         </span>
-        <button onClick={() => setMode('browse')} className="text-xs text-orange-400">
+        <button onClick={() => setMode('browse')} className="text-xs text-terracotta">
           Selaa tietoa
         </button>
       </div>
       {entries.length === 0 ? (
-        <p className="mb-3 text-sm text-slate-500">Ei kirjattu tänään.</p>
+        <p className="mb-3 text-sm text-ink-faint">Ei kirjattu tänään.</p>
       ) : (
         <div className="mb-3 space-y-1.5">
           {entries.map((e) => {
             const info = findSupplementInfo(e.name);
             return (
-              <div key={e._id} className="flex items-center justify-between rounded-lg bg-white/5 px-2.5 py-1.5">
-                <span className="text-sm text-white">
+              <div key={e._id} className="flex items-center justify-between rounded-lg bg-sand-50 px-2.5 py-1.5">
+                <span className="text-sm text-ink">
                   {e.name}
-                  <span className="ml-1.5 text-xs text-slate-400">
+                  <span className="ml-1.5 text-xs text-ink-muted">
                     {e.amount} {e.unit}
                   </span>
-                  {info && <span className="ml-1 text-xs text-slate-500">· {CATEGORY_LABELS[info.category]}</span>}
+                  {info && <span className="ml-1 text-xs text-ink-faint">· {CATEGORY_LABELS[info.category]}</span>}
                 </span>
                 <button
                   onClick={() => remove(e._id)}
                   disabled={removingId === e._id}
-                  className="text-xs text-red-400 disabled:opacity-50"
+                  className="text-xs text-red-600 disabled:opacity-50"
                 >
                   {removingId === e._id ? '...' : 'Poista'}
                 </button>
@@ -192,7 +192,7 @@ export function SupplementsCard({
       {interactions.length > 0 && (
         <div className="mb-3 space-y-1.5">
           {interactions.map((i) => (
-            <p key={`${i.a}-${i.b}`} className="rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-300">
+            <p key={`${i.a}-${i.b}`} className="rounded-lg bg-amber-100 px-2.5 py-1.5 text-xs text-amber-700">
               ℹ️ {i.note}
             </p>
           ))}
@@ -200,7 +200,7 @@ export function SupplementsCard({
       )}
       <button
         onClick={() => setMode('add')}
-        className="w-full rounded-lg border border-white/10 py-1.5 text-sm font-medium text-orange-400"
+        className="w-full rounded-lg border border-sand-200 py-1.5 text-sm font-medium text-terracotta"
       >
         + Lisää lisäravinne
       </button>

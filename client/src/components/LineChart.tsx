@@ -6,7 +6,7 @@ export function LineChart({
   values,
   labels,
   height = 140,
-  color = '#34d399',
+  color = '#A8502E',
 }: {
   values: number[];
   labels?: string[];
@@ -14,7 +14,7 @@ export function LineChart({
   color?: string;
 }) {
   if (values.length === 0) {
-    return <p className="text-sm text-slate-500">Ei dataa.</p>;
+    return <p className="text-sm text-ink-faint">Ei dataa.</p>;
   }
 
   const width = 300;
@@ -40,7 +40,7 @@ export function LineChart({
         ))}
       </svg>
       {labels && labels.length > 0 && (
-        <div className="mt-1 flex justify-between text-[10px] text-slate-500">
+        <div className="mt-1 flex justify-between text-[10px] text-ink-faint">
           <span>{labels[0]}</span>
           {labels.length > 1 && <span>{labels[labels.length - 1]}</span>}
         </div>

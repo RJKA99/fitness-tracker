@@ -18,7 +18,7 @@ type BasketItem = MealTemplateItem & { entryId: string };
 const BarcodeScanner = lazy(() => import('../components/BarcodeScanner').then((m) => ({ default: m.BarcodeScanner })));
 
 const inputClass =
-  'w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white placeholder-slate-500 outline-none focus:border-orange-500/60';
+  'w-full rounded-lg border border-sand-200 bg-sand-50 px-3 py-2 text-ink placeholder-ink-faint outline-none focus:border-terracotta/60';
 
 // A logged entry's name/grams is clickable to fix a mistyped quantity
 // in-place instead of having to delete and re-add it from scratch.
@@ -52,13 +52,13 @@ function FoodEntryRow({
   }
 
   const rowClass = wrapped
-    ? 'flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5'
+    ? 'flex items-center justify-between rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5'
     : 'flex items-center justify-between pl-1';
 
   if (editing) {
     return (
       <div className={rowClass}>
-        <span className="text-sm text-slate-200">{entry.name}</span>
+        <span className="text-sm text-ink">{entry.name}</span>
         <div className="flex items-center gap-1.5">
           <input
             autoFocus
@@ -67,13 +67,13 @@ function FoodEntryRow({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && save()}
-            className="w-16 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-center text-sm text-white outline-none focus:border-orange-500/60"
+            className="w-16 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1 text-center text-sm text-ink outline-none focus:border-terracotta/60"
           />
-          <span className="text-xs text-slate-500">g</span>
-          <button onClick={save} disabled={saving} className="rounded-lg bg-orange-500 px-2 py-1 text-xs font-medium text-slate-950">
+          <span className="text-xs text-ink-faint">g</span>
+          <button onClick={save} disabled={saving} className="rounded-lg bg-terracotta px-2 py-1 text-xs font-medium text-white">
             ✓
           </button>
-          <button onClick={() => setEditing(false)} className="rounded-lg bg-white/10 px-2 py-1 text-xs text-slate-300">
+          <button onClick={() => setEditing(false)} className="rounded-lg bg-sand-100 px-2 py-1 text-xs text-ink-soft">
             ✕
           </button>
         </div>
@@ -90,12 +90,12 @@ function FoodEntryRow({
         }}
         className="text-left"
       >
-        <div className={wrapped ? 'text-sm font-medium text-white' : 'text-sm text-slate-200'}>{entry.name}</div>
-        <div className="text-xs text-slate-400">
+        <div className={wrapped ? 'text-sm font-medium text-ink' : 'text-sm text-ink'}>{entry.name}</div>
+        <div className="text-xs text-ink-muted">
           {entry.quantityGrams} g · {Math.round((entry.per100g.kcal * entry.quantityGrams) / 100)} kcal
         </div>
       </button>
-      <button onClick={() => onRemove(entry._id)} disabled={removing} className="text-sm text-red-400 disabled:opacity-50">
+      <button onClick={() => onRemove(entry._id)} disabled={removing} className="text-sm text-red-600 disabled:opacity-50">
         {removing ? '...' : 'Poista'}
       </button>
     </div>
@@ -574,19 +574,19 @@ export function LogFoodPage() {
 
   return (
     <Layout>
-      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-white">
+      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-ink">
         <span>🍽️</span> Kirjaa ruoka
       </h1>
 
       {scanning && (
-        <Suspense fallback={<p className="text-sm text-slate-400">Ladataan skanneria...</p>}>
+        <Suspense fallback={<p className="text-sm text-ink-muted">Ladataan skanneria...</p>}>
           <BarcodeScanner onDetected={handleBarcodeDetected} onClose={() => setScanning(false)} />
         </Suspense>
       )}
 
       {manualBarcode !== null && (
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
-          <label className="mb-1 block text-xs font-medium text-slate-400">EAN-koodi</label>
+        <div className="rounded-2xl border border-sand-200 bg-sand-50 p-3">
+          <label className="mb-1 block text-xs font-medium text-ink-muted">EAN-koodi</label>
           <div className="flex gap-2">
             <input
               type="text"
@@ -598,18 +598,18 @@ export function LogFoodPage() {
             />
             <button
               onClick={() => lookupBarcode(manualBarcode.trim())}
-              className="shrink-0 rounded-lg bg-orange-500 px-4 text-sm font-medium text-slate-950"
+              className="shrink-0 rounded-lg bg-terracotta px-4 text-sm font-medium text-white"
             >
               Hae
             </button>
           </div>
-          {scanError && <p className="mt-2 text-sm text-red-400">{scanError}</p>}
+          {scanError && <p className="mt-2 text-sm text-red-600">{scanError}</p>}
           <button
             onClick={() => {
               setManualBarcode(null);
               setScanError(null);
             }}
-            className="mt-2 w-full rounded-lg border border-white/10 py-1.5 text-sm text-slate-300"
+            className="mt-2 w-full rounded-lg border border-sand-200 py-1.5 text-sm text-ink-soft"
           >
             Peruuta
           </button>
@@ -617,7 +617,7 @@ export function LogFoodPage() {
       )}
 
       {manualFoodForm && (
-        <div className="space-y-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+        <div className="space-y-2 rounded-2xl border border-sand-200 bg-sand-50 p-3">
           <input
             type="text"
             placeholder="Nimi"
@@ -679,14 +679,14 @@ export function LogFoodPage() {
           <div className="flex gap-2">
             <button
               onClick={() => setManualFoodForm(false)}
-              className="flex-1 rounded-lg border border-white/10 py-2 text-sm text-slate-300"
+              className="flex-1 rounded-lg border border-sand-200 py-2 text-sm text-ink-soft"
             >
               Peruuta
             </button>
             <button
               onClick={createManualFood}
               disabled={creatingFood}
-              className="flex-1 rounded-lg bg-orange-500 py-2 text-sm font-medium text-slate-950 disabled:opacity-50"
+              className="flex-1 rounded-lg bg-terracotta py-2 text-sm font-medium text-white disabled:opacity-50"
             >
               {creatingFood ? '...' : 'Lisää'}
             </button>
@@ -701,7 +701,7 @@ export function LogFoodPage() {
             placeholder="Hae ruokaa..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white placeholder-slate-500 outline-none focus:border-orange-500/60"
+            className="mb-2 w-full rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-ink placeholder-ink-faint outline-none focus:border-terracotta/60"
           />
           <div className="mb-2 flex gap-2">
             <button
@@ -709,7 +709,7 @@ export function LogFoodPage() {
                 setScanError(null);
                 setScanning(true);
               }}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white transition hover:border-white/20"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-sm text-ink transition hover:border-sand-300"
               title="Skannaa tuotteen viivakoodi kameralla"
             >
               <span>📷</span> Skannaa viivakoodi
@@ -717,7 +717,7 @@ export function LogFoodPage() {
             <button
               onClick={() => setShowPhotoForm((v) => !v)}
               disabled={estimatingPhoto}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white transition hover:border-white/20 disabled:opacity-50"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-sm text-ink transition hover:border-sand-300 disabled:opacity-50"
               title="Ota kuva annoksesta — tekoäly arvioi ravintosisällön"
             >
               <span>{estimatingPhoto ? '…' : '📸'}</span> Kuva-arvio
@@ -739,11 +739,11 @@ export function LogFoodPage() {
                 placeholder="Tarkenna etukäteen (valinnainen), esim. Valio vadelmajogurtti"
                 value={preClarifyInput}
                 onChange={(e) => setPreClarifyInput(e.target.value)}
-                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-orange-500/60"
+                className="min-w-0 flex-1 rounded-lg border border-sand-200 bg-sand-50 px-2.5 py-1.5 text-sm text-ink outline-none focus:border-terracotta/60"
               />
               <button
                 onClick={() => photoInputRef.current?.click()}
-                className="shrink-0 rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-slate-950"
+                className="shrink-0 rounded-lg bg-terracotta px-3 py-1.5 text-sm font-medium text-white"
                 title="Ota kuva"
               >
                 📸
@@ -753,35 +753,35 @@ export function LogFoodPage() {
           <button
             onClick={handleVoiceLog}
             disabled={listening || parsingVoice}
-            className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white transition hover:border-white/20 disabled:opacity-50"
+            className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-sm text-ink transition hover:border-sand-300 disabled:opacity-50"
             title="Sano ääneen mitä söit — tekoäly kirjaa sen puolestasi"
           >
             <span>{listening ? '🔴' : parsingVoice ? '…' : '🎤'}</span>
             {listening ? 'Kuuntelen...' : parsingVoice ? 'Käsitellään...' : 'Puhu mitä söit'}
           </button>
-          {voiceError && <p className="mb-2 text-sm text-red-400">{voiceError}</p>}
-          {voiceSummary && <p className="mb-2 text-sm text-orange-400">{voiceSummary}</p>}
+          {voiceError && <p className="mb-2 text-sm text-red-600">{voiceError}</p>}
+          {voiceSummary && <p className="mb-2 text-sm text-terracotta">{voiceSummary}</p>}
           <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            <button onClick={() => setManualBarcode('')} className="text-orange-400">
+            <button onClick={() => setManualBarcode('')} className="text-terracotta">
               Syötä EAN käsin
             </button>
-            <button onClick={() => setManualFoodForm(true)} className="text-orange-400">
+            <button onClick={() => setManualFoodForm(true)} className="text-terracotta">
               + Lisää ruoka-aine käsin
             </button>
           </div>
-          {estimatingPhoto && <p className="mb-2 text-sm text-slate-400">✨ Analysoidaan kuvaa...</p>}
-          {photoError && <p className="mb-2 text-sm text-red-400">{photoError}</p>}
-          {scanError && <p className="mb-2 text-sm text-red-400">{scanError}</p>}
+          {estimatingPhoto && <p className="mb-2 text-sm text-ink-muted">✨ Analysoidaan kuvaa...</p>}
+          {photoError && <p className="mb-2 text-sm text-red-600">{photoError}</p>}
+          {scanError && <p className="mb-2 text-sm text-red-600">{scanError}</p>}
 
           {query.trim() === '' && templates.length > 0 && (
             <>
-              <h2 className="mb-1.5 text-sm font-medium text-slate-300">⭐ Annokset</h2>
+              <h2 className="mb-1.5 text-sm font-medium text-ink-soft">⭐ Annokset</h2>
               <div className="mb-3 flex flex-wrap gap-2">
                 {templates.map((t) => (
                   <button
                     key={t._id}
                     onClick={() => applyTemplate(t)}
-                    className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white transition hover:border-white/20"
+                    className="rounded-lg border border-sand-200 bg-sand-50 px-3 py-1.5 text-sm text-ink transition hover:border-sand-300"
                   >
                     {t.name}
                   </button>
@@ -792,16 +792,16 @@ export function LogFoodPage() {
 
           {query.trim() === '' && favorites.length > 0 && (
             <>
-              <h2 className="mb-1.5 text-sm font-medium text-slate-300">⭐ Pikavalinnat</h2>
+              <h2 className="mb-1.5 text-sm font-medium text-ink-soft">⭐ Pikavalinnat</h2>
               <div className="mb-3 space-y-1.5">
                 {favorites.map((food) => (
                   <button
                     key={food._id}
                     onClick={() => setSelected(food)}
-                    className="block w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left transition hover:border-white/20"
+                    className="block w-full rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-left transition hover:border-sand-300"
                   >
-                    <div className="font-medium text-white">{food.name}</div>
-                    <div className="text-xs text-slate-400">{Math.round(food.kcal)} kcal / 100g</div>
+                    <div className="font-medium text-ink">{food.name}</div>
+                    <div className="text-xs text-ink-muted">{Math.round(food.kcal)} kcal / 100g</div>
                   </button>
                 ))}
               </div>
@@ -813,10 +813,10 @@ export function LogFoodPage() {
               <button
                 key={food._id}
                 onClick={() => setSelected(food)}
-                className="block w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left transition hover:border-white/20"
+                className="block w-full rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-left transition hover:border-sand-300"
               >
-                <div className="font-medium text-white">{food.name}</div>
-                <div className="text-xs text-slate-400">{Math.round(food.kcal)} kcal / 100g</div>
+                <div className="font-medium text-ink">{food.name}</div>
+                <div className="text-xs text-ink-muted">{Math.round(food.kcal)} kcal / 100g</div>
               </button>
             ))}
           </div>
@@ -824,11 +824,11 @@ export function LogFoodPage() {
       )}
 
       {selected && (
-        <div className="rounded-2xl border border-orange-500/40 bg-white/5 p-4">
+        <div className="rounded-2xl border border-terracotta/40 bg-sand-50 p-4">
           <div className="mb-2 flex items-center justify-between">
             <div>
-              <span className="font-medium text-white">{selected.name}</span>
-              {selected.brand && <span className="ml-1.5 text-xs text-slate-400">· {selected.brand}</span>}
+              <span className="font-medium text-ink">{selected.name}</span>
+              {selected.brand && <span className="ml-1.5 text-xs text-ink-muted">· {selected.brand}</span>}
             </div>
             <button onClick={toggleFavorite} disabled={togglingFavorite} className="text-lg disabled:opacity-50">
               {selected.isFavorite ? '⭐' : '☆'}
@@ -836,7 +836,7 @@ export function LogFoodPage() {
           </div>
           {selected.source === 'ai_estimate' && (
             <>
-              <p className="mb-2 text-xs text-amber-400">
+              <p className="mb-2 text-xs text-amber-700">
                 ✨ Tekoälyn arvio kuvasta — tarkista ja säädä grammamäärää tarpeen mukaan.
               </p>
               {lastPhotoBase64 &&
@@ -849,24 +849,24 @@ export function LogFoodPage() {
                       value={clarifyInput}
                       onChange={(e) => setClarifyInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && refineEstimate()}
-                      className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-orange-500/60"
+                      className="min-w-0 flex-1 rounded-lg border border-sand-200 bg-sand-50 px-2.5 py-1.5 text-sm text-ink outline-none focus:border-terracotta/60"
                     />
                     <button
                       onClick={refineEstimate}
                       disabled={refiningEstimate || !clarifyInput.trim()}
-                      className="rounded-lg bg-orange-500 px-2.5 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
+                      className="rounded-lg bg-terracotta px-2.5 py-1.5 text-sm font-medium text-white disabled:opacity-50"
                     >
                       {refiningEstimate ? '...' : '✓'}
                     </button>
                     <button
                       onClick={() => setShowClarifyForm(false)}
-                      className="rounded-lg bg-white/10 px-2.5 py-1.5 text-sm text-slate-300"
+                      className="rounded-lg bg-sand-100 px-2.5 py-1.5 text-sm text-ink-soft"
                     >
                       ✕
                     </button>
                   </div>
                 ) : (
-                  <button onClick={() => setShowClarifyForm(true)} className="mb-3 text-xs text-orange-400">
+                  <button onClick={() => setShowClarifyForm(true)} className="mb-3 text-xs text-terracotta">
                     ✏️ Tarkenna mikä tämä tarkalleen on
                   </button>
                 ))}
@@ -874,13 +874,13 @@ export function LogFoodPage() {
           )}
 
           {editingUnitWeight ? (
-            <div className="mb-3 flex items-end gap-1.5 rounded-lg border border-white/10 bg-white/5 p-2.5">
+            <div className="mb-3 flex items-end gap-1.5 rounded-lg border border-sand-200 bg-sand-50 p-2.5">
               <input
                 type="text"
                 placeholder="Yksikkö (esim. kananmuna)"
                 value={unitLabelInput}
                 onChange={(e) => setUnitLabelInput(e.target.value)}
-                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white outline-none focus:border-orange-500/60"
+                className="min-w-0 flex-1 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-sm text-ink outline-none focus:border-terracotta/60"
               />
               <input
                 type="number"
@@ -888,18 +888,18 @@ export function LogFoodPage() {
                 placeholder="g / kpl"
                 value={unitWeightInput}
                 onChange={(e) => setUnitWeightInput(e.target.value)}
-                className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-sm text-white outline-none focus:border-orange-500/60"
+                className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-sm text-ink outline-none focus:border-terracotta/60"
               />
               <button
                 onClick={saveUnitWeight}
                 disabled={savingUnitWeight}
-                className="rounded-lg bg-orange-500 px-2.5 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
+                className="rounded-lg bg-terracotta px-2.5 py-1.5 text-sm font-medium text-white disabled:opacity-50"
               >
                 ✓
               </button>
               <button
                 onClick={() => setEditingUnitWeight(false)}
-                className="rounded-lg bg-white/10 px-2.5 py-1.5 text-sm text-slate-300"
+                className="rounded-lg bg-sand-100 px-2.5 py-1.5 text-sm text-ink-soft"
               >
                 ✕
               </button>
@@ -911,7 +911,7 @@ export function LogFoodPage() {
                 setUnitWeightInput(selected.unitWeightG ? String(selected.unitWeightG) : '');
                 setEditingUnitWeight(true);
               }}
-              className="mb-3 text-xs text-orange-400"
+              className="mb-3 text-xs text-terracotta"
             >
               {selected.unitWeightG
                 ? `✏️ ${selected.unitLabel ?? 'kpl'}-paino: ${selected.unitWeightG} g`
@@ -921,16 +921,16 @@ export function LogFoodPage() {
 
           <div className="mb-4 flex items-center gap-2">
             {selected.unitWeightG && (
-              <div className="flex overflow-hidden rounded-lg border border-white/10 text-xs">
+              <div className="flex overflow-hidden rounded-lg border border-sand-200 text-xs">
                 <button
                   onClick={() => toggleQuantityMode('units')}
-                  className={`px-2 py-1.5 ${quantityMode === 'units' ? 'bg-orange-500 text-slate-950' : 'text-slate-300'}`}
+                  className={`px-2 py-1.5 ${quantityMode === 'units' ? 'bg-terracotta text-white' : 'text-ink-soft'}`}
                 >
                   {selected.unitLabel ?? 'kpl'}
                 </button>
                 <button
                   onClick={() => toggleQuantityMode('grams')}
-                  className={`px-2 py-1.5 ${quantityMode === 'grams' ? 'bg-orange-500 text-slate-950' : 'text-slate-300'}`}
+                  className={`px-2 py-1.5 ${quantityMode === 'grams' ? 'bg-terracotta text-white' : 'text-ink-soft'}`}
                 >
                   g
                 </button>
@@ -942,7 +942,7 @@ export function LogFoodPage() {
                 inputMode="decimal"
                 value={unitCount}
                 onChange={(e) => updateUnitCount(Number(e.target.value))}
-                className="w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-orange-500/60"
+                className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
               />
             ) : (
               <input
@@ -950,14 +950,14 @@ export function LogFoodPage() {
                 inputMode="decimal"
                 value={grams}
                 onChange={(e) => setGrams(Number(e.target.value))}
-                className="w-24 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-center text-white outline-none focus:border-orange-500/60"
+                className="w-24 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
               />
             )}
-            {!(quantityMode === 'units' && selected.unitWeightG) && <span className="text-slate-400">g</span>}
-            <span className="ml-auto text-sm text-slate-400">{Math.round((selected.kcal * grams) / 100)} kcal</span>
+            {!(quantityMode === 'units' && selected.unitWeightG) && <span className="text-ink-muted">g</span>}
+            <span className="ml-auto text-sm text-ink-muted">{Math.round((selected.kcal * grams) / 100)} kcal</span>
           </div>
           {quantityMode === 'units' && selected.unitWeightG && (
-            <p className="-mt-2 mb-4 text-xs text-slate-500">≈ {grams} g</p>
+            <p className="-mt-2 mb-4 text-xs text-ink-faint">≈ {grams} g</p>
           )}
           <div className="flex gap-2">
             <button
@@ -967,14 +967,14 @@ export function LogFoodPage() {
                 setShowClarifyForm(false);
                 setClarifyInput('');
               }}
-              className="flex-1 rounded-xl border border-white/10 py-2 text-slate-300"
+              className="flex-1 rounded-xl border border-sand-200 py-2 text-ink-soft"
             >
               Peruuta
             </button>
             <button
               onClick={addToBasket}
               disabled={addingToBasket}
-              className="flex-1 rounded-xl bg-orange-500 py-2 font-medium text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
+              className="flex-1 rounded-xl bg-terracotta py-2 font-medium text-white transition hover:bg-terracotta-400 disabled:opacity-50"
             >
               {addingToBasket ? '...' : 'Lisää annokseen'}
             </button>
@@ -983,7 +983,7 @@ export function LogFoodPage() {
       )}
 
       {basket.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-orange-500/40 bg-white/5 p-4">
+        <div className="mt-4 rounded-2xl border border-terracotta/40 bg-sand-50 p-4">
           <input
             type="text"
             placeholder="Annoksen nimi (esim. Aamupala)"
@@ -995,18 +995,18 @@ export function LogFoodPage() {
             {basket.map((item, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2"
+                className="flex items-center justify-between rounded-xl border border-sand-200 bg-sand-50 px-3 py-2"
               >
                 <div>
-                  <div className="text-sm font-medium text-white">{item.name}</div>
-                  <div className="text-xs text-slate-400">
+                  <div className="text-sm font-medium text-ink">{item.name}</div>
+                  <div className="text-xs text-ink-muted">
                     {item.quantityGrams} g · {Math.round((item.per100g.kcal * item.quantityGrams) / 100)} kcal
                   </div>
                 </div>
                 <button
                   onClick={() => removeFromBasket(idx)}
                   disabled={removingId === item.entryId}
-                  className="text-sm text-red-400 disabled:opacity-50"
+                  className="text-sm text-red-600 disabled:opacity-50"
                 >
                   {removingId === item.entryId ? '...' : 'Poista'}
                 </button>
@@ -1014,44 +1014,44 @@ export function LogFoodPage() {
             ))}
           </div>
           <label
-            className={`mb-3 flex items-center gap-2 text-sm ${mealName.trim() ? 'text-slate-300' : 'text-slate-500'}`}
+            className={`mb-3 flex items-center gap-2 text-sm ${mealName.trim() ? 'text-ink-soft' : 'text-ink-faint'}`}
           >
             <input
               type="checkbox"
               checked={saveAsTemplate}
               disabled={!mealName.trim()}
               onChange={(e) => setSaveAsTemplate(e.target.checked)}
-              className="h-4 w-4 rounded border-white/10 bg-white/5"
+              className="h-4 w-4 rounded border-sand-200 bg-sand-50"
             />
             Tallenna myös pikavalinnaksi
           </label>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-slate-400">{Math.round(basketKcal)} kcal yhteensä</span>
+            <span className="text-sm text-ink-muted">{Math.round(basketKcal)} kcal yhteensä</span>
             <div className="ml-auto flex gap-2">
-              <button onClick={clearBasket} className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300">
+              <button onClick={clearBasket} className="rounded-xl border border-sand-200 px-4 py-2 text-sm text-ink-soft">
                 Tyhjennä
               </button>
               <button
                 onClick={saveBasket}
                 disabled={savingBasket}
-                className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
+                className="rounded-xl bg-terracotta px-4 py-2 text-sm font-medium text-white transition hover:bg-terracotta-400 disabled:opacity-50"
               >
                 {savingBasket ? '...' : 'Tallenna annoksena'}
               </button>
             </div>
           </div>
-          {basketSaved && <p className="mt-2 text-center text-sm text-orange-400">Tallennettu!</p>}
+          {basketSaved && <p className="mt-2 text-center text-sm text-terracotta">Tallennettu!</p>}
         </div>
       )}
 
-      <h2 className="mb-2 mt-6 font-semibold text-white">Tänään ({Math.round(totalKcal)} kcal)</h2>
+      <h2 className="mb-2 mt-6 font-semibold text-ink">Tänään ({Math.round(totalKcal)} kcal)</h2>
       <div className="space-y-1.5">
         {todayGroups.map((group, groupIdx) =>
           group.label ? (
-            <div key={`g-${groupIdx}`} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+            <div key={`g-${groupIdx}`} className="rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5">
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-sm font-medium text-orange-400">{group.label}</span>
-                <span className="text-xs text-slate-400">
+                <span className="text-sm font-medium text-terracotta">{group.label}</span>
+                <span className="text-xs text-ink-muted">
                   {Math.round(
                     group.entries.reduce((sum, e) => sum + (e.per100g.kcal * e.quantityGrams) / 100, 0)
                   )}{' '}

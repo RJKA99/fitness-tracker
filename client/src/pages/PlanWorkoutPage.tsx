@@ -15,7 +15,7 @@ const CATEGORIES: { value: string; label: string }[] = [
 ];
 
 const inputClass =
-  'w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white placeholder-slate-500 outline-none focus:border-orange-500/60';
+  'w-full rounded-lg border border-sand-200 bg-sand-50 px-3 py-2 text-ink placeholder-ink-faint outline-none focus:border-terracotta/60';
 
 export function PlanWorkoutPage() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -151,19 +151,19 @@ export function PlanWorkoutPage() {
 
   return (
     <Layout>
-      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-white">
+      <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-ink">
         <span>🏋️</span> Suunnittele treeni
       </h1>
 
       {!showAiSuggest ? (
         <button
           onClick={() => setShowAiSuggest(true)}
-          className="mb-4 w-full rounded-xl border border-orange-500/40 bg-white/5 py-2.5 text-sm font-medium text-orange-400 transition hover:border-orange-500/70"
+          className="mb-4 w-full rounded-xl border border-terracotta/40 bg-sand-50 py-2.5 text-sm font-medium text-terracotta transition hover:border-terracotta/70"
         >
           ✨ Ehdota treeni
         </button>
       ) : (
-        <div className="mb-4 rounded-2xl border border-orange-500/40 bg-white/5 p-3">
+        <div className="mb-4 rounded-2xl border border-terracotta/40 bg-sand-50 p-3">
           <input
             type="text"
             placeholder="Tavoite (valinnainen), esim. ylävartalo"
@@ -174,32 +174,32 @@ export function PlanWorkoutPage() {
           <div className="flex gap-2">
             <button
               onClick={() => setShowAiSuggest(false)}
-              className="flex-1 rounded-lg border border-white/10 py-2 text-sm text-slate-300"
+              className="flex-1 rounded-lg border border-sand-200 py-2 text-sm text-ink-soft"
             >
               Peruuta
             </button>
             <button
               onClick={suggestWorkout}
               disabled={suggesting}
-              className="flex-1 rounded-lg bg-orange-500 py-2 text-sm font-medium text-slate-950 disabled:opacity-50"
+              className="flex-1 rounded-lg bg-terracotta py-2 text-sm font-medium text-white disabled:opacity-50"
             >
               {suggesting ? 'Ehdotetaan...' : 'Ehdota'}
             </button>
           </div>
-          {aiError && <p className="mt-2 text-sm text-red-400">{aiError}</p>}
-          {aiRationale && <p className="mt-2 text-sm text-slate-300">{aiRationale}</p>}
+          {aiError && <p className="mt-2 text-sm text-red-600">{aiError}</p>}
+          {aiRationale && <p className="mt-2 text-sm text-ink-soft">{aiRationale}</p>}
         </div>
       )}
 
       {templates.length > 0 && (
         <>
-          <h2 className="mb-1.5 text-sm font-medium text-slate-300">⭐ Pikavalinnat</h2>
+          <h2 className="mb-1.5 text-sm font-medium text-ink-soft">⭐ Pikavalinnat</h2>
           <div className="mb-4 flex flex-wrap gap-2">
             {templates.map((t) => (
               <button
                 key={t._id}
                 onClick={() => applyTemplate(t)}
-                className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white transition hover:border-white/20"
+                className="rounded-lg border border-sand-200 bg-sand-50 px-3 py-1.5 text-sm text-ink transition hover:border-sand-300"
               >
                 {t.name}
               </button>
@@ -223,17 +223,17 @@ export function PlanWorkoutPage() {
         <select
           value={pickExerciseId}
           onChange={(e) => setPickExerciseId(e.target.value)}
-          className="min-w-0 flex-1 truncate rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-orange-500/60"
+          className="min-w-0 flex-1 truncate rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-ink outline-none focus:border-terracotta/60"
         >
           {exercises.map((ex) => (
-            <option key={ex._id} value={ex._id} className="bg-slate-900">
+            <option key={ex._id} value={ex._id} className="bg-white">
               {ex.name}
             </option>
           ))}
         </select>
         <button
           onClick={addSelected}
-          className="shrink-0 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
+          className="shrink-0 rounded-xl bg-sand-100 px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-sand-200"
         >
           Lisää liike
         </button>
@@ -241,31 +241,31 @@ export function PlanWorkoutPage() {
 
       <div className="mb-3 flex gap-4 text-xs">
         {!showNewExercise ? (
-          <button onClick={() => setShowNewExercise(true)} className="text-orange-400">
+          <button onClick={() => setShowNewExercise(true)} className="text-terracotta">
             + Uusi liike
           </button>
         ) : null}
-        <button onClick={() => setShowManage((v) => !v)} className="text-orange-400">
+        <button onClick={() => setShowManage((v) => !v)} className="text-terracotta">
           {showManage ? 'Piilota liikelista' : 'Muokkaa liikelistaa'}
         </button>
       </div>
 
       {showNewExercise && (
-        <div className="mb-4 flex gap-2 rounded-xl border border-white/10 bg-white/5 p-2.5">
+        <div className="mb-4 flex gap-2 rounded-xl border border-sand-200 bg-sand-50 p-2.5">
           <input
             type="text"
             placeholder="Liikkeen nimi"
             value={newExerciseName}
             onChange={(e) => setNewExerciseName(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white outline-none focus:border-orange-500/60"
+            className="min-w-0 flex-1 rounded-lg border border-sand-200 bg-sand-50 px-2.5 py-1.5 text-sm text-ink outline-none focus:border-terracotta/60"
           />
           <select
             value={newExerciseCategory}
             onChange={(e) => setNewExerciseCategory(e.target.value)}
-            className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white outline-none"
+            className="rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-sm text-ink outline-none"
           >
             {CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value} className="bg-slate-900">
+              <option key={c.value} value={c.value} className="bg-white">
                 {c.label}
               </option>
             ))}
@@ -273,7 +273,7 @@ export function PlanWorkoutPage() {
           <button
             onClick={createExercise}
             disabled={creatingExercise}
-            className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50"
+            className="rounded-lg bg-terracotta px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
           >
             {creatingExercise ? '...' : 'Lisää'}
           </button>
@@ -281,11 +281,11 @@ export function PlanWorkoutPage() {
       )}
 
       {showManage && (
-        <div className="mb-4 max-h-48 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-white/5 p-2">
+        <div className="mb-4 max-h-48 space-y-1 overflow-y-auto rounded-xl border border-sand-200 bg-sand-50 p-2">
           {exercises.map((ex) => (
             <div key={ex._id} className="flex items-center justify-between px-1 py-1 text-sm">
-              <span className="text-slate-200">{ex.name}</span>
-              <button onClick={() => deleteExercise(ex._id)} className="text-red-400">
+              <span className="text-ink">{ex.name}</span>
+              <button onClick={() => deleteExercise(ex._id)} className="text-red-600">
                 ✕
               </button>
             </div>
@@ -297,23 +297,23 @@ export function PlanWorkoutPage() {
         {selectedIds.map((id) => (
           <div
             key={id}
-            className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2"
+            className="flex items-center justify-between rounded-xl border border-sand-200 bg-sand-50 px-3 py-2"
           >
-            <span className="text-white">{exerciseName(id)}</span>
-            <button onClick={() => removeSelected(id)} className="text-sm text-red-400">
+            <span className="text-ink">{exerciseName(id)}</span>
+            <button onClick={() => removeSelected(id)} className="text-sm text-red-600">
               Poista
             </button>
           </div>
         ))}
-        {selectedIds.length === 0 && <p className="text-sm text-slate-500">Ei vielä liikkeitä valittuna.</p>}
+        {selectedIds.length === 0 && <p className="text-sm text-ink-faint">Ei vielä liikkeitä valittuna.</p>}
       </div>
 
-      <label className="mb-3 flex items-center gap-2 text-sm text-slate-300">
+      <label className="mb-3 flex items-center gap-2 text-sm text-ink-soft">
         <input
           type="checkbox"
           checked={saveAsTemplate}
           onChange={(e) => setSaveAsTemplate(e.target.checked)}
-          className="h-4 w-4 rounded border-white/10 bg-white/5"
+          className="h-4 w-4 rounded border-sand-200 bg-sand-50"
         />
         Tallenna myös pikavalinnaksi
       </label>
@@ -321,11 +321,11 @@ export function PlanWorkoutPage() {
       <button
         onClick={save}
         disabled={saving || !name.trim() || selectedIds.length === 0}
-        className="w-full rounded-xl bg-orange-500 py-2.5 font-medium text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
+        className="w-full rounded-xl bg-terracotta py-2.5 font-medium text-white transition hover:bg-terracotta-400 disabled:opacity-50"
       >
         {saving ? '...' : 'Tallenna suunnitelma'}
       </button>
-      {saved && <p className="mt-2 text-center text-sm text-orange-400">Tallennettu!</p>}
+      {saved && <p className="mt-2 text-center text-sm text-terracotta">Tallennettu!</p>}
     </Layout>
   );
 }

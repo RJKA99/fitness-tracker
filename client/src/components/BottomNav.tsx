@@ -14,7 +14,7 @@ export function BottomNav() {
       className="fixed inset-x-0 z-10 flex justify-center px-4"
       style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
     >
-      <div className="flex w-full max-w-sm gap-0.5 rounded-2xl border border-white/10 bg-slate-900/90 p-1.5 shadow-2xl backdrop-blur">
+      <div className="flex w-full max-w-sm gap-0.5 rounded-2xl border border-sand-200 bg-white/90 p-1.5 shadow-2xl backdrop-blur">
         {links.map((link) => (
           <NavLink
             key={link.to}
@@ -22,7 +22,7 @@ export function BottomNav() {
             end={link.to === '/'}
             className={({ isActive }) =>
               `flex flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[10px] font-medium transition ${
-                isActive ? 'bg-orange-500/15 text-orange-400' : 'text-slate-400 hover:text-slate-200'
+                isActive ? 'bg-forest-100 text-forest-700' : 'text-ink-muted hover:text-ink'
               }`
             }
           >

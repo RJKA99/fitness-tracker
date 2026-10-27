@@ -131,28 +131,28 @@ export function TodayPage() {
   return (
     <Layout>
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-white">Tänään</h1>
+        <h1 className="text-xl font-bold text-ink">Tänään</h1>
         <div className="flex items-center gap-3 text-sm">
-          <Link to="/profiili" className="text-slate-500 transition hover:text-slate-300">
+          <Link to="/profiili" className="text-ink-faint transition hover:text-ink-soft">
             Profiili
           </Link>
-          <button onClick={() => logout()} className="text-slate-500 transition hover:text-slate-300">
+          <button onClick={() => logout()} className="text-ink-faint transition hover:text-ink-soft">
             Kirjaudu ulos
           </button>
         </div>
       </div>
 
       {newRecords.length > 0 && (
-        <div className="mb-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
+        <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-100 p-4">
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-sm font-semibold text-amber-300">🎉 Uusi ennätys!</span>
-            <button onClick={() => setNewRecords([])} className="text-xs text-amber-300/70 hover:text-amber-300">
+            <span className="text-sm font-semibold text-amber-700">🎉 Uusi ennätys!</span>
+            <button onClick={() => setNewRecords([])} className="text-xs text-amber-700/70 hover:text-amber-700">
               Sulje
             </button>
           </div>
           <div className="space-y-0.5">
             {newRecords.map((r) => (
-              <div key={r.exerciseId} className="text-sm text-slate-200">
+              <div key={r.exerciseId} className="text-sm text-ink">
                 {r.exerciseName}: {r.value}
                 {r.metric === 'weight' ? ' kg' : ' toistoa'}
               </div>
@@ -162,37 +162,37 @@ export function TodayPage() {
       )}
 
       <div className="mb-3 flex gap-3">
-        <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
-          <div className="text-xs text-slate-400">📈 Tällä viikolla</div>
-          <div className="text-lg font-semibold text-white">{weekWorkoutCount} treeni{weekWorkoutCount === 1 ? '' : 'ä'}</div>
+        <div className="flex-1 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+          <div className="text-xs text-ink-muted">📈 Tällä viikolla</div>
+          <div className="text-lg font-semibold text-ink">{weekWorkoutCount} treeni{weekWorkoutCount === 1 ? '' : 'ä'}</div>
         </div>
-        <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
-          <div className="text-xs text-slate-400">📈 Tässä kuussa</div>
-          <div className="text-lg font-semibold text-white">{monthWorkoutCount} treeni{monthWorkoutCount === 1 ? '' : 'ä'}</div>
+        <div className="flex-1 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+          <div className="text-xs text-ink-muted">📈 Tässä kuussa</div>
+          <div className="text-lg font-semibold text-ink">{monthWorkoutCount} treeni{monthWorkoutCount === 1 ? '' : 'ä'}</div>
         </div>
       </div>
 
       <div className="mb-4 flex gap-3">
-        <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
-          <div className="text-xs text-slate-400">🔥 Treenistriikki</div>
-          <div className="text-lg font-semibold text-white">
+        <div className="flex-1 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+          <div className="text-xs text-ink-muted">🔥 Treenistriikki</div>
+          <div className="text-lg font-semibold text-ink">
             {workoutStreakWeeks} viikko{workoutStreakWeeks === 1 ? '' : 'a'} putkeen
           </div>
         </div>
-        <div className="flex-1 rounded-2xl border border-white/10 bg-white/5 p-4">
-          <div className="text-xs text-slate-400">⚖️ Painostriikki</div>
-          <div className="text-lg font-semibold text-white">
+        <div className="flex-1 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+          <div className="text-xs text-ink-muted">⚖️ Painostriikki</div>
+          <div className="text-lg font-semibold text-ink">
             {weightStreakDays} päivä{weightStreakDays === 1 ? '' : 'ä'} putkeen
           </div>
         </div>
       </div>
 
-      <div className="mb-4 rounded-2xl border border-white/10 bg-white/5 p-5">
+      <div className="mb-4 rounded-2xl border border-sand-200 bg-sand-50 p-5">
         <div className="flex items-baseline gap-2">
-          <span className="text-4xl font-bold text-white">{Math.round(totalKcal)}</span>
-          <span className="text-sm text-slate-400">kcal 🔥</span>
+          <span className="text-4xl font-bold text-ink">{Math.round(totalKcal)}</span>
+          <span className="text-sm text-ink-muted">kcal 🔥</span>
         </div>
-        <div className="mt-1 text-sm text-slate-400">
+        <div className="mt-1 text-sm text-ink-muted">
           P {Math.round(totalProtein)}g · H {Math.round(totalCarbs)}g · R {Math.round(totalFat)}g
         </div>
       </div>
@@ -243,17 +243,17 @@ export function TodayPage() {
       {plannedTodayWorkout && doneWorkouts.length === 0 ? (
         <Link
           to={`/treeni/${plannedTodayWorkout._id}`}
-          className="mt-3 block rounded-2xl border border-orange-500/40 bg-white/5 p-4 transition hover:border-orange-500/70"
+          className="mt-3 block rounded-2xl border border-terracotta/40 bg-sand-50 p-4 transition hover:border-terracotta/70"
         >
-          <div className="text-xs text-slate-400">🏋️ Treeni tänään</div>
-          <div className="text-lg font-semibold text-white">
+          <div className="text-xs text-ink-muted">🏋️ Treeni tänään</div>
+          <div className="text-lg font-semibold text-ink">
             {plannedTodayWorkout.name || 'Treeni'} suunniteltu — ei vielä kirjattu
           </div>
         </Link>
       ) : (
-        <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-4">
-          <div className="text-xs text-slate-400">🏋️ Treeni tänään</div>
-          <div className="text-lg font-semibold text-white">
+        <div className="mt-3 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+          <div className="text-xs text-ink-muted">🏋️ Treeni tänään</div>
+          <div className="text-lg font-semibold text-ink">
             {doneWorkouts.length > 0 ? `${doneWorkouts.length} treeni(ä) kirjattu` : 'Ei treeniä'}
           </div>
         </div>
@@ -262,20 +262,20 @@ export function TodayPage() {
       {nextWorkout && !nextWorkoutIsToday ? (
         <Link
           to={`/treeni/${nextWorkout._id}`}
-          className="mt-3 block rounded-2xl border border-orange-500/40 bg-white/5 p-4 transition hover:border-orange-500/70"
+          className="mt-3 block rounded-2xl border border-terracotta/40 bg-sand-50 p-4 transition hover:border-terracotta/70"
         >
-          <div className="text-xs text-slate-400">📅 Seuraava treeni</div>
-          <div className="text-lg font-semibold text-white">
+          <div className="text-xs text-ink-muted">📅 Seuraava treeni</div>
+          <div className="text-lg font-semibold text-ink">
             {nextWorkout.name || 'Treeni'} — {relativeDayLabel(nextWorkout.date)}
           </div>
         </Link>
       ) : !nextWorkout ? (
         <Link
           to="/treeni"
-          className="mt-3 block rounded-2xl border border-white/10 bg-white/5 p-4 transition hover:border-white/20"
+          className="mt-3 block rounded-2xl border border-sand-200 bg-sand-50 p-4 transition hover:border-sand-300"
         >
-          <div className="text-xs text-slate-400">📅 Seuraava treeni</div>
-          <div className="text-sm text-slate-300">Ei suunniteltuja treenejä — suunnittele uusi</div>
+          <div className="text-xs text-ink-muted">📅 Seuraava treeni</div>
+          <div className="text-sm text-ink-soft">Ei suunniteltuja treenejä — suunnittele uusi</div>
         </Link>
       ) : null}
     </Layout>
