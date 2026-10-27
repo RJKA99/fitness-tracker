@@ -175,12 +175,36 @@ foodsRouter.get('/search', async (req, res) => {
   }
 
   const offResults = await offPromise;
-  // Local (Fineli/manual/favorites/already-cached) results first since
-  // they're pre-vetted; OFF hits appended after, deduped by _id — a
-  // product cached from an earlier search shows up via both paths and
-  // would otherwise be listed twice.
+  // Deduped by _id — a product cached from an earlier search shows up via
+  // both paths and would otherwise be listed twice.
   const localIds = new Set(local.map((f) => f._id.toString()));
-  const foods = [...local, ...offResults.filter((f) => !localIds.has(f._id.toString()))].slice(0, 20);
+  const merged = [...local, ...offResults.filter((f) => !localIds.has(f._id.toString()))];
+
+  // Ranked by how literally the query matches each name — not by which
+  // source found it — so a loose local match (Mongo's $text stems and
+  // scores by word relevance, which can surface a dish that merely
+  // mentions the query ingredient) doesn't bury a precise OFF product name
+  // match further down the list just because it happened to come from the
+  // second source. A plain startsWith isn't enough either: Fineli names
+  // compound dishes like "TOFU-PERUNAVUOKA" and "TOFUPIHVI" that also
+  // technically start with "tofu" — so word-boundary-aware matching is what
+  // actually separates a standalone "Tofu" product from those. Stable sort
+  // keeps each source's own relevance order as the tiebreaker within the
+  // same rank.
+  const lowerQ = q.toLowerCase();
+  const isWordChar = (c: string) => /[a-zà-öø-ÿ0-9]/i.test(c);
+  function matchRank(name: string): number {
+    const n = name.toLowerCase();
+    if (n === lowerQ) return 3; // exact match
+    const idx = n.indexOf(lowerQ);
+    if (idx === -1) return 0; // stemmed $text match with no literal substring at all
+    const left = idx === 0 || !isWordChar(n[idx - 1]);
+    const right = !isWordChar(n[idx + lowerQ.length] ?? '');
+    return left && right ? 2 : 1; // query stands alone as a word vs. fused into a larger one
+  }
+  merged.sort((a, b) => matchRank(b.name) - matchRank(a.name));
+
+  const foods = merged.slice(0, 20);
 
   res.json({ foods });
 });
