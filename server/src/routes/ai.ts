@@ -2,12 +2,15 @@ import { Router } from 'express';
 import Anthropic from '@anthropic-ai/sdk';
 import { Types } from 'mongoose';
 import { requireAuth } from '../middleware/auth.js';
+import { requireAiQuota, requireGlobalAiCapacity } from '../middleware/aiQuota.js';
 import { WorkoutModel } from '../models/Workout.js';
 import { ExerciseModel } from '../models/Exercise.js';
 import { FoodModel } from '../models/Food.js';
 
 export const aiRouter = Router();
 aiRouter.use(requireAuth);
+aiRouter.use(requireGlobalAiCapacity);
+aiRouter.use(requireAiQuota);
 
 const MODEL = 'claude-sonnet-5';
 const IMAGE_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;

@@ -1,6 +1,16 @@
 export interface AuthUser {
   id: string;
   email: string;
+  role?: 'user' | 'admin';
+}
+
+export interface AdminUser {
+  _id: string;
+  email: string;
+  role: 'user' | 'admin';
+  aiCallsUsed: number;
+  aiCallsLimit: number;
+  createdAt: string;
 }
 
 export type Sex = 'male' | 'female';

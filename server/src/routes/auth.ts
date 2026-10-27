@@ -28,8 +28,18 @@ const credentialsLimiter = rateLimit({
 // registered.
 const DUMMY_HASH = bcrypt.hashSync(randomUUID(), 10);
 
-// Single-user app: registration only works once, before any account exists.
-authRouter.post('/register', credentialsLimiter, async (req, res) => {
+// Tighter than credentialsLimiter (which is tuned for login-guessing, not
+// account-creation spam) - caps how many accounts a single IP can create
+// per day, independent of how many login/password attempts it's made.
+const registrationLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Liikaa tilin luontia tästä osoitteesta, yritä myöhemmin uudelleen' },
+});
+
+authRouter.post('/register', credentialsLimiter, registrationLimiter, async (req, res) => {
   const { email, password, weightKg } = req.body ?? {};
   if (typeof email !== 'string' || typeof password !== 'string' || password.length < 8) {
     return res.status(400).json({ error: 'email and password (min 8 chars) are required' });
@@ -42,9 +52,9 @@ authRouter.post('/register', credentialsLimiter, async (req, res) => {
     return res.status(400).json({ error: profile.error });
   }
 
-  const existingAny = await UserModel.findOne({});
-  if (existingAny) {
-    return res.status(403).json({ error: 'An account already exists' });
+  const existing = await UserModel.findOne({ email: email.toLowerCase() });
+  if (existing) {
+    return res.status(409).json({ error: 'Tili tällä sähköpostilla on jo olemassa' });
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
@@ -52,7 +62,7 @@ authRouter.post('/register', credentialsLimiter, async (req, res) => {
   await WeightEntryModel.create({ userId: user._id, date: startOfDay(new Date()), weightKg });
 
   setAuthCookie(req, res, signToken(user._id.toString()));
-  res.status(201).json({ user: { id: user._id, email: user.email } });
+  res.status(201).json({ user: { id: user._id, email: user.email, role: user.role } });
 });
 
 authRouter.post('/login', credentialsLimiter, async (req, res) => {
@@ -71,7 +81,7 @@ authRouter.post('/login', credentialsLimiter, async (req, res) => {
   }
 
   setAuthCookie(req, res, signToken(user._id.toString()));
-  res.json({ user: { id: user._id, email: user.email } });
+  res.json({ user: { id: user._id, email: user.email, role: user.role } });
 });
 
 authRouter.post('/logout', (req, res) => {
@@ -80,7 +90,7 @@ authRouter.post('/logout', (req, res) => {
 });
 
 authRouter.get('/me', requireAuth, async (req, res) => {
-  const user = await UserModel.findById(req.userId).select('email');
+  const user = await UserModel.findById(req.userId).select('email role');
   if (!user) return res.status(404).json({ error: 'User not found' });
-  res.json({ user: { id: user._id, email: user.email } });
+  res.json({ user: { id: user._id, email: user.email, role: user.role } });
 });

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiFetch, ApiError } from '../api/client';
 import { Layout } from '../components/Layout';
 import { formatDate, todayIso } from '../utils/dates';
 import { HealthSyncGuide } from '../components/HealthSyncGuide';
+import { useAuth } from '../context/AuthContext';
 import type { ActivityLevel, ApiKeySummary, Profile, Sex } from '../types';
 
 const ACTIVITY_LEVELS: { value: ActivityLevel; label: string }[] = [
@@ -17,6 +19,7 @@ const inputClass =
   'w-full rounded-lg border border-sand-200 bg-sand-50 px-3 py-2.5 text-ink placeholder-ink-faint outline-none transition focus:border-terracotta/60 focus:ring-2 focus:ring-terracotta/20';
 
 export function ProfilePage() {
+  const { user } = useAuth();
   const [heightCm, setHeightCm] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [sex, setSex] = useState<Sex>('male');
@@ -339,6 +342,15 @@ export function ProfilePage() {
       </div>
 
       <HealthSyncGuide />
+
+      {user?.role === 'admin' && (
+        <Link
+          to="/admin"
+          className="mt-6 block rounded-lg border border-sand-200 px-3 py-2.5 text-center text-sm font-medium text-ink transition hover:border-sand-300"
+        >
+          🛠️ Admin
+        </Link>
+      )}
     </Layout>
   );
 }

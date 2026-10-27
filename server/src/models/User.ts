@@ -17,6 +17,9 @@ const userSchema = new Schema(
     birthDate: { type: Date },
     sex: { type: String, enum: SEXES },
     activityLevel: { type: String, enum: ACTIVITY_LEVELS },
+    aiCallsUsed: { type: Number, default: 0 },
+    aiCallsLimit: { type: Number, default: 10 },
+    role: { type: String, enum: ['user', 'admin'], default: 'user' },
   },
   { timestamps: true }
 );

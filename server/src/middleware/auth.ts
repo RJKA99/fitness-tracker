@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { AUTH_COOKIE_NAME } from '../utils/cookies.js';
+import { UserModel } from '../models/User.js';
 
 function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
@@ -24,4 +25,13 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   } catch {
     return res.status(401).json({ error: 'Invalid or expired session' });
   }
+}
+
+// Must run after requireAuth — relies on req.userId already being set.
+export async function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  const user = await UserModel.findById(req.userId).select('role');
+  if (user?.role !== 'admin') {
+    return res.status(403).json({ error: 'Admin access required' });
+  }
+  next();
 }
