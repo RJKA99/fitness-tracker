@@ -25,11 +25,9 @@ interface OffSearchHit {
 
 // Fineli only has generic foods (raw tofu, generic bread, ...) — Finnish
 // retail brands like "Jalotofu" or "Härkis" aren't in it at all, so local
-// search can never find them no matter how it's tuned. Falls back to Open
-// Food Facts' name search (only once local search comes up fully empty, to
-// avoid an external call on every keystroke of a normal search) and caches
-// hits the same way /barcode/:code does, so they're searchable locally from
-// then on too.
+// search can never find them no matter how it's tuned. Queried alongside
+// local search on every request (see the caller) and caches hits the same
+// way /barcode/:code does, so they're searchable locally from then on too.
 async function searchOpenFoodFacts(q: string) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), OFF_SEARCH_TIMEOUT_MS);
@@ -142,30 +140,47 @@ foodsRouter.patch('/:id', async (req, res) => {
 });
 
 // Searches the locally-imported Fineli dataset plus any Open Food Facts
-// products looked up by barcode before (see /barcode/:code below).
-// $text handles multi-word queries regardless of word order, ranked by
-// relevance; falls back to the old substring match for partial-word
-// type-ahead, since $text only matches whole tokens.
+// products looked up by barcode before (see /barcode/:code below), merged
+// with a live Open Food Facts name search. $text handles multi-word queries
+// regardless of word order, ranked by relevance; falls back to the old
+// substring match for partial-word type-ahead, since $text only matches
+// whole tokens.
+//
+// OFF is queried unconditionally, not just when local search is empty —
+// Fineli's ~3700 generic foods are dense enough that almost any food-ish
+// word (e.g. "tofu") already matches *something* locally, so an
+// empty-results-only fallback would never fire for a query like "jalotofu"
+// if it happened to also loosely match an unrelated generic entry. Running
+// both in parallel (kicked off before awaiting the local queries so the
+// OFF round-trip overlaps with Mongo's, rather than stacking afterward)
+// means a specific branded product is never hidden just because *some*
+// weaker local match already existed.
 foodsRouter.get('/search', async (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   if (!q) return res.json({ foods: [] });
 
-  let foods = await FoodModel.find(
+  const offPromise = searchOpenFoodFacts(q);
+
+  let local = await FoodModel.find(
     { $text: { $search: q } },
     { score: { $meta: 'textScore' } }
   )
     .sort({ score: { $meta: 'textScore' } })
     .limit(20);
 
-  if (foods.length === 0) {
-    foods = await FoodModel.find({ name: { $regex: escapeRegex(q), $options: 'i' } })
+  if (local.length === 0) {
+    local = await FoodModel.find({ name: { $regex: escapeRegex(q), $options: 'i' } })
       .limit(20)
       .sort({ name: 1 });
   }
 
-  if (foods.length === 0) {
-    foods = await searchOpenFoodFacts(q);
-  }
+  const offResults = await offPromise;
+  // Local (Fineli/manual/favorites/already-cached) results first since
+  // they're pre-vetted; OFF hits appended after, deduped by _id — a
+  // product cached from an earlier search shows up via both paths and
+  // would otherwise be listed twice.
+  const localIds = new Set(local.map((f) => f._id.toString()));
+  const foods = [...local, ...offResults.filter((f) => !localIds.has(f._id.toString()))].slice(0, 20);
 
   res.json({ foods });
 });
