@@ -14,6 +14,62 @@ function escapeRegex(value: string): string {
 }
 
 const OFF_USER_AGENT = 'fitness-tracker (personal use, https://fitness.robinkarlsson.fi)';
+const OFF_SEARCH_TIMEOUT_MS = 5000;
+
+interface OffSearchHit {
+  code?: string;
+  product_name?: string;
+  brands?: string[] | string;
+  nutriments?: Record<string, number>;
+}
+
+// Fineli only has generic foods (raw tofu, generic bread, ...) — Finnish
+// retail brands like "Jalotofu" or "Härkis" aren't in it at all, so local
+// search can never find them no matter how it's tuned. Falls back to Open
+// Food Facts' name search (only once local search comes up fully empty, to
+// avoid an external call on every keystroke of a normal search) and caches
+// hits the same way /barcode/:code does, so they're searchable locally from
+// then on too.
+async function searchOpenFoodFacts(q: string) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), OFF_SEARCH_TIMEOUT_MS);
+  try {
+    const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=10&fields=product_name,brands,code,nutriments`;
+    const offRes = await fetch(url, { headers: { 'User-Agent': OFF_USER_AGENT }, signal: controller.signal });
+    if (!offRes.ok) return [];
+    const data = (await offRes.json()) as { hits?: OffSearchHit[] };
+    const hits = (data.hits ?? []).filter(
+      (h) => h.code && h.product_name && h.nutriments?.['energy-kcal_100g'] !== undefined
+    );
+
+    return await Promise.all(
+      hits.map((h) => {
+        const n = h.nutriments!;
+        const brand = Array.isArray(h.brands) ? h.brands[0] : h.brands?.split(',')[0]?.trim();
+        return FoodModel.findOneAndUpdate(
+          { barcode: h.code },
+          {
+            source: 'openfoodfacts',
+            sourceId: h.code,
+            barcode: h.code,
+            ...(brand ? { brand } : {}),
+            name: h.product_name!.trim(),
+            kcal: n['energy-kcal_100g'] ?? 0,
+            proteinG: n['proteins_100g'] ?? 0,
+            carbsG: n['carbohydrates_100g'] ?? 0,
+            fatG: n['fat_100g'] ?? 0,
+          },
+          { upsert: true, new: true }
+        );
+      })
+    );
+  } catch (err) {
+    console.error('Open Food Facts search failed', err);
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 foodsRouter.get('/favorites', async (_req, res) => {
   const foods = await FoodModel.find({ isFavorite: true }).sort({ name: 1 });
@@ -105,6 +161,10 @@ foodsRouter.get('/search', async (req, res) => {
     foods = await FoodModel.find({ name: { $regex: escapeRegex(q), $options: 'i' } })
       .limit(20)
       .sort({ name: 1 });
+  }
+
+  if (foods.length === 0) {
+    foods = await searchOpenFoodFacts(q);
   }
 
   res.json({ foods });
