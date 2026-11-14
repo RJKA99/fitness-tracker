@@ -111,10 +111,24 @@ export function ProgressOverview({
           )}
 
           <div className="mt-4 space-y-2.5">
-            {rated.map((e) => (
-              <ProgressRow key={e.exerciseId} item={e} onSelect={onSelect} />
-            ))}
+            {rated
+              .filter((e) => e.confident)
+              .map((e) => (
+                <ProgressRow key={e.exerciseId} item={e} onSelect={onSelect} />
+              ))}
           </div>
+          {rated.some((e) => !e.confident) && (
+            <>
+              <div className="mb-2 mt-4 text-[11px] font-medium text-ink-faint">Alustavat (alle 3 kertaa)</div>
+              <div className="space-y-2.5 opacity-70">
+                {rated
+                  .filter((e) => !e.confident)
+                  .map((e) => (
+                    <ProgressRow key={e.exerciseId} item={e} onSelect={onSelect} />
+                  ))}
+              </div>
+            </>
+          )}
         </>
       )}
 
@@ -168,7 +182,6 @@ function ProgressRow({ item, onSelect }: { item: ExerciseProgress; onSelect: (id
       <div className="mt-0.5 text-[10px] text-ink-faint">
         {STATUS_LABEL[item.status]}
         {item.status === 'paused' && ` · ${item.daysSinceLast} pv sitten`}
-        {!item.confident && ' · alustava'}
         {` · ${item.sessions} krt`}
       </div>
     </button>
