@@ -1,15 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiFetch, ApiError } from '../api/client';
 import { getExercises } from '../api/exercises';
+import { cachedGet } from '../api/cache';
 import { Layout } from '../components/Layout';
 import { LineChart } from '../components/LineChart';
 import { ActivityHeatmap } from '../components/ActivityHeatmap';
+import { ProgressOverview } from '../components/ProgressOverview';
 import { addDaysIso, todayIso } from '../utils/dates';
-import type { Exercise, ExerciseHistoryPoint, FoodEntry, WeightEntry, Workout } from '../types';
+import type { Exercise, ExerciseHistoryPoint, FoodEntry, ProgressSummary, WeightEntry, Workout } from '../types';
 
 const WEIGHT_HISTORY_DAYS = 180;
 const HEATMAP_WEEKS = 16;
 const RECAP_WINDOW_DAYS = 30;
+
+// Epley estimated 1-rep max — same formula the server's progress trend
+// uses (server/src/utils/progress.ts), so this chart matches the overview.
+const e1rm = (weightKg: number, reps: number) => weightKg * (1 + reps / 30);
 
 function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
@@ -49,6 +55,8 @@ export function ProgressPage() {
   const [exerciseId, setExerciseId] = useState('');
   const [history, setHistory] = useState<ExerciseHistoryPoint[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [progress, setProgress] = useState<ProgressSummary | null>(null);
+  const exerciseSelectRef = useRef<HTMLSelectElement>(null);
 
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
   const [activityWorkouts, setActivityWorkouts] = useState<Workout[]>([]);
@@ -66,6 +74,8 @@ export function ProgressPage() {
       setExercises(exercises);
       setExerciseId((prev) => prev || exercises[0]?._id || '');
     });
+
+    cachedGet<ProgressSummary>('/workouts/progress', setProgress);
 
     const to = todayIso();
     const from = new Date();
@@ -140,6 +150,8 @@ export function ProgressPage() {
   const maxWeight = history.map((h) => Math.max(0, ...h.sets.map((s) => s.weightKg ?? 0)));
   const maxReps = history.map((h) => Math.max(0, ...h.sets.map((s) => s.reps ?? 0)));
   const totalMinutes = history.map((h) => h.sets.reduce((sum, s) => sum + (s.minutes ?? 0), 0));
+  const bestE1rm = history.map((h) => Math.round(Math.max(0, ...h.sets.map((s) => e1rm(s.weightKg ?? 0, s.reps ?? 0)))));
+  const hasWeight = maxWeight.some((w) => w > 0);
   const totalKcal = history.map((h) => h.sets.reduce((sum, s) => sum + (s.kcal ?? 0), 0));
 
   async function analyzeProgress() {
@@ -177,7 +189,18 @@ export function ProgressPage() {
         <p className="mt-2 text-[11px] text-ink-faint">Vihreä = tehty treeni sinä päivänä.</p>
       </div>
 
+      {progress && (
+        <ProgressOverview
+          summary={progress}
+          onSelect={(id) => {
+            setExerciseId(id);
+            exerciseSelectRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
+      )}
+
       <select
+        ref={exerciseSelectRef}
         value={exerciseId}
         onChange={(e) => setExerciseId(e.target.value)}
         className="mb-4 w-full rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-ink outline-none focus:border-terracotta/60"
@@ -217,6 +240,13 @@ export function ProgressPage() {
             </div>
           ) : (
             <>
+              {hasWeight && (
+                <div className="mb-3 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+                  <div className="mb-0.5 text-xs text-ink-muted">💪 Voima: arvioitu maksimi (1RM, kg)</div>
+                  <div className="mb-2 text-[11px] text-ink-faint">Paino ja toistot yhdistettynä, paras sarja</div>
+                  <LineChart values={bestE1rm} labels={dates} color="#28392C" />
+                </div>
+              )}
               <div className="mb-3 rounded-2xl border border-sand-200 bg-sand-50 p-4">
                 <div className="mb-2 text-xs text-ink-muted">🏋️ Paras paino (kg) per kerta</div>
                 <LineChart values={maxWeight} labels={dates} />

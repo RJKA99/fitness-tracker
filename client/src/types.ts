@@ -153,3 +153,29 @@ export interface SupplementEntry {
   amount: number;
   unit: string;
 }
+
+export type ProgressMetric = 'e1rm' | 'reps' | 'kcal' | 'minutes';
+export type ProgressStatus = 'progressing' | 'plateau' | 'declining' | 'paused' | 'insufficient';
+
+// One exercise's row in GET /workouts/progress — see server/src/utils/progress.ts.
+export interface ExerciseProgress {
+  exerciseId: string;
+  name: string;
+  category: string;
+  metric: ProgressMetric;
+  sessions: number;
+  lastDate: string;
+  daysSinceLast: number;
+  current: number;
+  best: number;
+  rawRatePerMonth: number | null;
+  ratePerMonth: number | null;
+  sessionsSinceBest: number;
+  status: ProgressStatus;
+  confident: boolean;
+}
+
+export interface ProgressSummary {
+  overallRatePerMonth: number | null;
+  exercises: ExerciseProgress[];
+}

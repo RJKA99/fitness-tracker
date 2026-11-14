@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { WorkoutModel, WORKOUT_STATUSES, type Workout } from '../models/Workout.js';
 import { ExerciseModel } from '../models/Exercise.js';
 import { isValidDateString, startOfDay } from '../utils/dates.js';
+import { exerciseProgress, overallRate, type SessionInput } from '../utils/progress.js';
 
 interface NewRecord {
   exerciseId: string;
@@ -119,6 +120,31 @@ workoutsRouter.get('/history', async (req, res) => {
     sets: w.entries.find((e) => e.exerciseId.toString() === exerciseId)?.sets ?? [],
   }));
   res.json({ history });
+});
+
+// Must come before GET /:id as well. Powers the overall progress card on
+// /kehitys: a combined weight×reps (or reps / cardio) trend per exercise
+// plus a weighted overall rate — see utils/progress.ts for the method.
+workoutsRouter.get('/progress', async (req, res) => {
+  const workouts = await WorkoutModel.find({ userId: req.userId, status: 'done' }).sort({ date: 1 });
+  const byExercise = new Map<string, SessionInput[]>();
+  for (const w of workouts) {
+    for (const e of w.entries) {
+      const id = e.exerciseId.toString();
+      byExercise.set(id, [...(byExercise.get(id) ?? []), { date: w.date, sets: e.sets }]);
+    }
+  }
+  const exercises = await ExerciseModel.find({ _id: { $in: [...byExercise.keys()] } });
+
+  const items = exercises
+    .map((ex) => {
+      const p = exerciseProgress(ex.category, byExercise.get(ex._id.toString()) ?? []);
+      return p && { exerciseId: ex._id.toString(), name: ex.name, category: ex.category, ...p };
+    })
+    .filter((p): p is NonNullable<typeof p> => p !== null)
+    .sort((a, b) => (b.ratePerMonth ?? -Infinity) - (a.ratePerMonth ?? -Infinity));
+
+  res.json({ overallRatePerMonth: overallRate(items), exercises: items });
 });
 
 workoutsRouter.get('/:id', async (req, res) => {
