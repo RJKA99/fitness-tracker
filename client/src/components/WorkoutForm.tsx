@@ -180,6 +180,11 @@ export function WorkoutForm({
   }
 
   function removeEntry(entryIdx: number) {
+    // One tap on "Poista" would otherwise throw away every logged set of
+    // the exercise (and autosave makes that permanent within a second).
+    const entry = entries[entryIdx];
+    const hasData = entry.sets.some((s) => s.weightKg || s.reps || s.minutes || s.kcal);
+    if (hasData && !window.confirm(`Poistetaanko ${exerciseName(entry.exerciseId)} ja sen sarjat?`)) return;
     setEntries((prev) => prev.filter((_, i) => i !== entryIdx));
   }
 
@@ -195,7 +200,8 @@ export function WorkoutForm({
         method: 'POST',
         body: JSON.stringify({ name: newExerciseName.trim(), category: newExerciseCategory }),
       });
-      onExerciseCreated(res.exercise);
+      // The server returns the existing exercise for a duplicate name.
+      if (!exercises.some((e) => e._id === res.exercise._id)) onExerciseCreated(res.exercise);
       setSelectedExerciseId(res.exercise._id);
       setEntries((prev) => [...prev, { exerciseId: res.exercise._id, sets: [defaultSetForCategory(res.exercise.category)] }]);
       setNewExerciseName('');

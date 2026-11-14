@@ -60,6 +60,18 @@ async function computeNewRecords(userId: string, workout: Workout & { _id: Types
   return records;
 }
 
+type EntryInput = { exerciseId: unknown; sets?: Record<string, unknown>[] };
+
+// A finished workout shouldn't keep the blank 0/0 placeholder sets the form
+// adds by default — they show up as zeros in progress charts. Drops empty
+// sets, then entries left with none.
+function withoutEmptySets(entries: EntryInput[]): EntryInput[] {
+  const isEmpty = (s: Record<string, unknown>) => !s.weightKg && !s.reps && !s.minutes && !s.kcal;
+  return entries
+    .map((e) => ({ ...e, sets: (e.sets ?? []).filter((s) => !isEmpty(s)) }))
+    .filter((e) => e.sets.length > 0);
+}
+
 export const workoutsRouter = Router();
 workoutsRouter.use(requireAuth);
 
@@ -127,7 +139,7 @@ workoutsRouter.post('/', async (req, res) => {
     userId: req.userId,
     date: new Date(date),
     name: typeof name === 'string' ? name.trim() : undefined,
-    entries,
+    entries: (status ?? 'done') === 'done' ? withoutEmptySets(entries) : entries,
     ...(status ? { status } : {}),
   });
   res.status(201).json({ workout });
@@ -149,7 +161,9 @@ workoutsRouter.patch('/:id', async (req, res) => {
     { _id: req.params.id, userId: req.userId },
     {
       ...(typeof name === 'string' ? { name: name.trim() } : {}),
-      ...(entries !== undefined ? { entries } : {}),
+      ...(entries !== undefined
+        ? { entries: (status ?? existing.status) === 'done' ? withoutEmptySets(entries) : entries }
+        : {}),
       ...(status !== undefined ? { status } : {}),
     },
     { new: true }

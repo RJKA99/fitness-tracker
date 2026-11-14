@@ -41,6 +41,7 @@ export function PlanWorkoutPage() {
   const [aiGoal, setAiGoal] = useState('');
   const [suggesting, setSuggesting] = useState(false);
   const [aiRationale, setAiRationale] = useState<string | null>(null);
+  const [manageError, setManageError] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
 
   function loadExercises() {
@@ -80,7 +81,12 @@ export function PlanWorkoutPage() {
         method: 'POST',
         body: JSON.stringify({ name: newExerciseName.trim(), category: newExerciseCategory }),
       });
-      setExercises((prev) => [...prev, res.exercise].sort((a, b) => a.name.localeCompare(b.name)));
+      setExercises((prev) =>
+        prev.some((e) => e._id === res.exercise._id)
+          ? prev
+          : [...prev, res.exercise].sort((a, b) => a.name.localeCompare(b.name))
+      );
+      setSelectedIds((prev) => prev.filter((x) => x !== res.exercise._id));
       setPickExerciseId(res.exercise._id);
       setSelectedIds((prev) => [...prev, res.exercise._id]);
       setNewExerciseName('');
@@ -91,7 +97,13 @@ export function PlanWorkoutPage() {
   }
 
   async function deleteExercise(id: string) {
-    await apiFetch(`/exercises/${id}`, { method: 'DELETE' });
+    setManageError(null);
+    try {
+      await apiFetch(`/exercises/${id}`, { method: 'DELETE' });
+    } catch (err) {
+      setManageError(err instanceof ApiError ? err.message : 'Poisto epäonnistui');
+      return;
+    }
     setExercises((prev) => prev.filter((e) => e._id !== id));
     setSelectedIds((prev) => prev.filter((x) => x !== id));
   }
@@ -281,6 +293,7 @@ export function PlanWorkoutPage() {
         </div>
       )}
 
+      {showManage && manageError && <p className="mb-2 text-sm text-red-600">{manageError}</p>}
       {showManage && (
         <div className="mb-4 max-h-48 space-y-1 overflow-y-auto rounded-xl border border-sand-200 bg-sand-50 p-2">
           {exercises.map((ex) => (
