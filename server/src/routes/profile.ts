@@ -45,6 +45,28 @@ profileRouter.put('/', async (req, res) => {
   });
 });
 
+export const AI_CONTEXT_MAX_LENGTH = 2000;
+
+profileRouter.get('/ai-context', async (req, res) => {
+  const user = await UserModel.findById(req.userId).select('aiContext aiContextUpdatedAt');
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  res.json({ text: user.aiContext ?? '', updatedAt: user.aiContextUpdatedAt ?? null });
+});
+
+profileRouter.put('/ai-context', async (req, res) => {
+  const { text } = req.body ?? {};
+  if (typeof text !== 'string' || text.length > AI_CONTEXT_MAX_LENGTH) {
+    return res.status(400).json({ error: `text must be a string of at most ${AI_CONTEXT_MAX_LENGTH} characters` });
+  }
+  const user = await UserModel.findByIdAndUpdate(
+    req.userId,
+    { aiContext: text.trim(), aiContextUpdatedAt: new Date() },
+    { new: true }
+  ).select('aiContext aiContextUpdatedAt');
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  res.json({ text: user.aiContext ?? '', updatedAt: user.aiContextUpdatedAt ?? null });
+});
+
 profileRouter.put('/password', passwordChangeLimiter, async (req, res) => {
   const { currentPassword, newPassword } = req.body ?? {};
   if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || newPassword.length < 8) {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AiContextCard } from '../components/AiContextCard';
 import { Link } from 'react-router-dom';
 import { apiFetch, ApiError } from '../api/client';
 import { Layout } from '../components/Layout';
@@ -212,6 +213,11 @@ export function ProfilePage() {
         </button>
         {saved && <p className="text-center text-sm text-terracotta">Tallennettu!</p>}
       </form>
+
+      <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-ink">
+        <span>🧠</span> Oma tilanne (AI)
+      </h2>
+      <AiContextCard />
 
       <h2 className="mb-2 mt-6 flex items-center gap-2 font-semibold text-ink">
         <span>🔒</span> Vaihda salasana

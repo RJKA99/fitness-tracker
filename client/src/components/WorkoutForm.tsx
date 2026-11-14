@@ -256,23 +256,23 @@ export function WorkoutForm({
       {!showNewExercise ? (
         <button
           onClick={() => setShowNewExercise(true)}
-          className="mb-4 text-sm text-terracotta transition hover:text-terracotta-300"
+          className="-ml-2 mb-2 px-2 py-2 text-sm text-terracotta transition hover:text-terracotta-300"
         >
           + Uusi liike
         </button>
       ) : (
-        <div className="mb-4 flex gap-2 rounded-xl border border-sand-200 bg-sand-50 p-2.5">
+        <div className="mb-4 flex flex-wrap gap-2 rounded-xl border border-sand-200 bg-sand-50 p-2.5">
           <input
             type="text"
             placeholder="Liikkeen nimi"
             value={newExerciseName}
             onChange={(e) => setNewExerciseName(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-sand-200 bg-sand-50 px-2.5 py-1.5 text-sm text-ink outline-none focus:border-terracotta/60"
+            className="min-w-0 basis-full rounded-lg border border-sand-200 bg-sand-50 px-2.5 py-2 text-sm text-ink outline-none focus:border-terracotta/60"
           />
           <select
             value={newExerciseCategory}
             onChange={(e) => setNewExerciseCategory(e.target.value)}
-            className="rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-sm text-ink outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-sm text-ink outline-none"
           >
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value} className="bg-white">
@@ -283,7 +283,7 @@ export function WorkoutForm({
           <button
             onClick={createExercise}
             disabled={creatingExercise}
-            className="rounded-lg bg-terracotta px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+            className="shrink-0 rounded-lg bg-terracotta px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             {creatingExercise ? '...' : 'Lisää'}
           </button>
@@ -294,8 +294,8 @@ export function WorkoutForm({
         {entries.map((entry, entryIdx) => (
           <div key={entryIdx} className="rounded-xl border border-sand-200 bg-sand-50 p-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-medium text-ink">{exerciseName(entry.exerciseId)}</span>
-              <button onClick={() => removeEntry(entryIdx)} className="text-sm text-red-600">
+              <span className="min-w-0 truncate font-medium text-ink">{exerciseName(entry.exerciseId)}</span>
+              <button onClick={() => removeEntry(entryIdx)} className="-my-2 -mr-2 shrink-0 px-3 py-2 text-sm text-red-600">
                 Poista
               </button>
             </div>
@@ -312,7 +312,7 @@ export function WorkoutForm({
                         placeholder="min"
                         value={set.minutes || ''}
                         onChange={(e) => updateSet(entryIdx, setIdx, 'minutes', e.target)}
-                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
+                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
                       />
                       <span className="text-xs text-ink-faint">min</span>
                       <input
@@ -321,7 +321,7 @@ export function WorkoutForm({
                         placeholder="kcal"
                         value={set.kcal || ''}
                         onChange={(e) => updateSet(entryIdx, setIdx, 'kcal', e.target)}
-                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
+                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
                       />
                       <span className="text-xs text-ink-faint">kcal</span>
                     </div>
@@ -337,7 +337,7 @@ export function WorkoutForm({
                         placeholder="toistot"
                         value={set.reps || ''}
                         onChange={(e) => updateSet(entryIdx, setIdx, 'reps', e.target)}
-                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
+                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
                       />
                       <span className="text-xs text-ink-faint">toistoa</span>
                     </div>
@@ -352,7 +352,7 @@ export function WorkoutForm({
                       placeholder="kg"
                       value={set.weightKg || ''}
                       onChange={(e) => updateSet(entryIdx, setIdx, 'weightKg', e.target)}
-                      className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
+                      className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
                     />
                     <span className="text-ink-faint">×</span>
                     <input
@@ -361,13 +361,13 @@ export function WorkoutForm({
                       placeholder="toistot"
                       value={set.reps || ''}
                       onChange={(e) => updateSet(entryIdx, setIdx, 'reps', e.target)}
-                      className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
+                      className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
                     />
                   </div>
                 );
               })}
             </div>
-            <button onClick={() => addSet(entryIdx)} className="mt-2 text-sm text-terracotta">
+            <button onClick={() => addSet(entryIdx)} className="-ml-2 mt-1 px-2 py-2 text-sm text-terracotta">
               + Lisää sarja
             </button>
           </div>

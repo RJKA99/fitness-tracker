@@ -8,6 +8,7 @@ import { WeightCard } from '../components/WeightCard';
 import { StepsCard } from '../components/StepsCard';
 import { SupplementsCard } from '../components/SupplementsCard';
 import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
+import { getActiveWorkout } from '../utils/activeWorkout';
 import {
   computeDayStreak,
   computeWeekStreak,
@@ -123,6 +124,7 @@ export function TodayPage() {
   const totalCarbs = foodEntries.reduce((sum, e) => sum + (e.per100g.carbsG * e.quantityGrams) / 100, 0);
   const totalFat = foodEntries.reduce((sum, e) => sum + (e.per100g.fatG * e.quantityGrams) / 100, 0);
 
+  const activeWorkout = getActiveWorkout();
   const doneWorkouts = workouts.filter((w) => w.status !== 'planned');
   const plannedTodayWorkout = workouts.find((w) => w.status === 'planned') ?? null;
   const nextWorkoutIsToday = nextWorkout?.date.slice(0, 10) === today;
@@ -243,7 +245,18 @@ export function TodayPage() {
         />
       </div>
 
-      {plannedTodayWorkout && doneWorkouts.length === 0 ? (
+      {activeWorkout && (
+        <Link
+          to={`/treeni/${activeWorkout.id}`}
+          className="mt-3 block rounded-2xl border border-forest/40 bg-forest-100 p-4 transition hover:border-forest/70"
+        >
+          <div className="text-xs text-forest-700">▶️ Treeni kesken</div>
+          <div className="text-lg font-semibold text-ink">Jatka: {activeWorkout.name}</div>
+        </Link>
+      )}
+
+      {plannedTodayWorkout && plannedTodayWorkout._id === activeWorkout?.id ? null : plannedTodayWorkout &&
+        doneWorkouts.length === 0 ? (
         <Link
           to={`/treeni/${plannedTodayWorkout._id}`}
           className="mt-3 block rounded-2xl border border-terracotta/40 bg-sand-50 p-4 transition hover:border-terracotta/70"
@@ -262,7 +275,7 @@ export function TodayPage() {
         </div>
       )}
 
-      {nextWorkout && !nextWorkoutIsToday ? (
+      {nextWorkout && nextWorkout._id === activeWorkout?.id ? null : nextWorkout && !nextWorkoutIsToday ? (
         <Link
           to={`/treeni/${nextWorkout._id}`}
           className="mt-3 block rounded-2xl border border-terracotta/40 bg-sand-50 p-4 transition hover:border-terracotta/70"

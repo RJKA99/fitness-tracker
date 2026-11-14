@@ -20,6 +20,10 @@ const userSchema = new Schema(
     aiCallsUsed: { type: Number, default: 0 },
     aiCallsLimit: { type: Number, default: 10 },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    // Free-text "Oma tilanne" (split, goals, injuries, schedule) that the
+    // training AI features include in their prompts — see routes/ai.ts.
+    aiContext: { type: String, trim: true, maxlength: 2000, default: '' },
+    aiContextUpdatedAt: { type: Date },
   },
   { timestamps: true }
 );

@@ -7,6 +7,7 @@ import { LineChart } from '../components/LineChart';
 import { ActivityHeatmap } from '../components/ActivityHeatmap';
 import { ProgressOverview } from '../components/ProgressOverview';
 import { addDaysIso, todayIso } from '../utils/dates';
+import { aiContextNote } from '../utils/aiContextNote';
 import type { Exercise, ExerciseHistoryPoint, FoodEntry, ProgressSummary, WeightEntry, Workout } from '../types';
 
 const WEIGHT_HISTORY_DAYS = 180;
@@ -64,6 +65,7 @@ export function ProgressPage() {
   const [recapFood, setRecapFood] = useState<FoodEntry[]>([]);
 
   const [insight, setInsight] = useState<string | null>(null);
+  const [insightNote, setInsightNote] = useState<string | null>(null);
   const [insightError, setInsightError] = useState<string | null>(null);
   const [loadingInsight, setLoadingInsight] = useState(false);
   const [insightExpanded, setInsightExpanded] = useState(false);
@@ -160,11 +162,12 @@ export function ProgressPage() {
     setInsightError(null);
     setInsightExpanded(false);
     try {
-      const res = await apiFetch<{ insight: string }>('/ai/progress-insight', {
+      const res = await apiFetch<{ insight: string; contextUpdatedAt?: string | null }>('/ai/progress-insight', {
         method: 'POST',
         body: JSON.stringify({ exerciseId }),
       });
       setInsight(res.insight);
+      setInsightNote(aiContextNote(res.contextUpdatedAt));
     } catch (err) {
       setInsightError(err instanceof ApiError ? err.message : 'Analyysi epäonnistui');
     } finally {
@@ -279,6 +282,7 @@ export function ProgressPage() {
                   {insightExpanded ? 'Näytä vähemmän' : 'Lue lisää'}
                 </button>
               )}
+              {insightNote && <p className="mt-2 text-[11px] text-ink-faint">🧠 {insightNote}</p>}
             </div>
           )}
         </>

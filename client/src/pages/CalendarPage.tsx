@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/client';
 import { cachedGet } from '../api/cache';
 import { getExercises } from '../api/exercises';
+import { clearActiveWorkout } from '../utils/activeWorkout';
 import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
 import { WEEKDAY_LABELS, formatDate, getMonthGrid, monthLabel, todayIso } from '../utils/dates';
@@ -93,12 +94,14 @@ export function CalendarPage() {
       method: 'PATCH',
       body: JSON.stringify({ status: 'done' }),
     });
+    clearActiveWorkout(id);
     setPrBanner(res.newRecords);
     loadWorkouts();
   }
 
   async function deleteWorkout(id: string) {
     await apiFetch(`/workouts/${id}`, { method: 'DELETE' });
+    clearActiveWorkout(id);
     loadWorkouts();
   }
 

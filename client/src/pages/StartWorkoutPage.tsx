@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { apiFetch } from '../api/client';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { apiFetch, ApiError } from '../api/client';
 import { cachedGet, setCache } from '../api/cache';
 import { getExercises } from '../api/exercises';
 import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
 import { formatDate } from '../utils/dates';
+import { clearActiveWorkout, setActiveWorkout } from '../utils/activeWorkout';
 import type { Exercise, NewRecord, Workout, WorkoutEntry } from '../types';
 
 export function StartWorkoutPage() {
@@ -28,9 +29,21 @@ export function StartWorkoutPage() {
     setLoadFailed(false);
     cachedGet<{ workout: Workout }>(`/workouts/${id}`, (res) => setWorkout(res.workout))
       .then(() => setFresh(true))
-      .catch(() => setLoadFailed(true));
+      .catch((err) => {
+        // Deleted (or someone else's) workout: drop the "continue" marker.
+        if (err instanceof ApiError && err.status === 404) clearActiveWorkout(id);
+        setLoadFailed(true);
+      });
     getExercises(setExercises);
   }, [id]);
+
+  // A planned workout opened here is "in progress" — the Treeni tab and
+  // Tänään page link back to it until it's marked done.
+  useEffect(() => {
+    if (!workout || !fresh) return;
+    if (workout.status === 'planned') setActiveWorkout(workout._id, workout.name || 'Treeni');
+    else clearActiveWorkout(workout._id);
+  }, [workout, fresh]);
 
   function cacheSaved(saved: Workout) {
     setCache(`/workouts/${id}`, { workout: saved });
@@ -54,6 +67,7 @@ export function StartWorkoutPage() {
       })
     );
     cacheSaved(res.workout);
+    clearActiveWorkout(id);
     navigate('/', { replace: true, state: { newRecords: res.newRecords } });
   }
 
@@ -65,7 +79,10 @@ export function StartWorkoutPage() {
         method: 'PATCH',
         body: JSON.stringify({ entries }),
         keepalive: opts?.keepalive,
-      }).then((res) => cacheSaved(res.workout));
+      }).then((res) => {
+        cacheSaved(res.workout);
+        if (res.workout.status === 'planned') setActiveWorkout(res.workout._id, res.workout.name || 'Treeni');
+      });
     // keepalive flushes happen as the page is going away, so they can't
     // wait their turn in the queue.
     await (opts?.keepalive ? send() : enqueue(send));
@@ -84,7 +101,12 @@ export function StartWorkoutPage() {
       <h1 className="mb-1 flex items-center gap-2 text-xl font-bold text-ink">
         <span>🏋️</span> {workout.name || 'Treeni'}
       </h1>
-      <p className="mb-4 text-sm text-ink-muted">{formatDate(workout.date)}</p>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <p className="text-sm text-ink-muted">{formatDate(workout.date)}</p>
+        <Link to="/treeni" className="-mr-2 px-2 py-2 text-sm text-terracotta">
+          Suunnittele uusi
+        </Link>
+      </div>
 
       {loadFailed && (
         <p className="mb-3 text-sm text-red-600">Treenin lataus epäonnistui — näytetään tallennettu versio.</p>

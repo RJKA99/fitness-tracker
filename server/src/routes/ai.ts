@@ -6,6 +6,7 @@ import { requireAiQuota, requireGlobalAiCapacity } from '../middleware/aiQuota.j
 import { WorkoutModel } from '../models/Workout.js';
 import { ExerciseModel } from '../models/Exercise.js';
 import { FoodModel } from '../models/Food.js';
+import { UserModel } from '../models/User.js';
 
 export const aiRouter = Router();
 aiRouter.use(requireAuth);
@@ -69,6 +70,20 @@ async function createEstimatedFood(
   return { food, estimatedGrams: grams };
 }
 
+// The user's own "Oma tilanne" text (set on the profile page), as a prompt
+// section for the training features. Food estimation doesn't use it.
+async function personalContext(userId: string): Promise<{ section: string; updatedAt: Date | null }> {
+  const user = await UserModel.findById(userId).select('aiContext aiContextUpdatedAt');
+  const text = user?.aiContext?.trim();
+  if (!text) return { section: '', updatedAt: null };
+  return {
+    section: `Käyttäjän oma kuvaus tilanteestaan (ota huomioon, se menee yleisten oletusten edelle):\n${text}\n\n`,
+    updatedAt: user?.aiContextUpdatedAt ?? null,
+  };
+}
+
+const DAY_MS = 86_400_000;
+
 function formatSet(s: {
   weightKg?: number | null;
   reps?: number | null;
@@ -101,6 +116,7 @@ aiRouter.post('/progress-insight', async (req, res) => {
     return res.json({ insight: 'Ei vielä kirjattua historiaa tälle liikkeelle — tee ensin muutama treeni.' });
   }
 
+  const context = await personalContext(req.userId!);
   const lines = workouts.map((w) => {
     const entry = w.entries.find((e) => e.exerciseId.toString() === exerciseId);
     const sets = entry?.sets.map(formatSet).join(', ') ?? '';
@@ -124,12 +140,12 @@ aiRouter.post('/progress-insight', async (req, res) => {
       messages: [
         {
           role: 'user',
-          content: `Liike: ${exercise.name}\nHistoria (vanhin ensin):\n${lines.join('\n')}`,
+          content: `${context.section}Liike: ${exercise.name}\nHistoria (vanhin ensin):\n${lines.join('\n')}`,
         },
       ],
     });
     const text = message.content.find((b) => b.type === 'text')?.text ?? '';
-    res.json({ insight: text.trim() });
+    res.json({ insight: text.trim(), contextUpdatedAt: context.updatedAt });
   } catch (err) {
     console.error(err);
     res.status(502).json({ error: 'Analyysi epäonnistui' });
@@ -141,9 +157,10 @@ aiRouter.post('/suggest-workout', async (req, res) => {
   const client = getClient();
   if (!client) return res.status(500).json({ error: 'AI-ominaisuus ei ole käytössä (API-avain puuttuu)' });
 
-  const [exercises, recentWorkouts] = await Promise.all([
+  const [exercises, recentWorkouts, context] = await Promise.all([
     ExerciseModel.find().sort({ name: 1 }),
-    WorkoutModel.find({ userId: req.userId, status: 'done' }).sort({ date: -1 }).limit(15),
+    WorkoutModel.find({ userId: req.userId, status: 'done' }).sort({ date: -1 }).limit(20),
+    personalContext(req.userId!),
   ]);
 
   if (exercises.length === 0) {
@@ -152,12 +169,18 @@ aiRouter.post('/suggest-workout', async (req, res) => {
 
   const exerciseList = exercises.map((e) => `${e._id.toString()}: ${e.name} (${e.category})`).join('\n');
   const exerciseById = new Map(exercises.map((e) => [e._id.toString(), e]));
+  // Each line carries the workout's own name ("Selkätreeni", …) and how many
+  // days ago it was — the name is the best signal of the user's split, and
+  // without today's date the model can't tell "2 days ago" from "2 weeks ago".
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
   const history = recentWorkouts
     .map((w) => {
+      const daysAgo = Math.floor((now.getTime() - w.date.getTime()) / DAY_MS);
       const names = w.entries
         .map((entry) => exerciseById.get(entry.exerciseId.toString())?.name ?? '?')
         .join(', ');
-      return `${w.date.toISOString().slice(0, 10)}: ${names}`;
+      return `${w.date.toISOString().slice(0, 10)} (${daysAgo} pv sitten) "${w.name || 'Treeni'}": ${names}`;
     })
     .join('\n');
 
@@ -168,11 +191,18 @@ aiRouter.post('/suggest-workout', async (req, res) => {
       thinking: { type: 'disabled' },
       system:
         'Olet treeniapuri. Ehdota käyttäjälle sopiva seuraava treeni hänen liikekannastaan ja viimeaikaisesta ' +
-        'treenihistoriasta. Valitse vain olemassa olevia exerciseId-arvoja annetusta listasta. Perustelu suomeksi, lyhyesti.',
+        'treenihistoriasta. Päättele käyttäjän treenijako treenien nimistä ja siitä, mitkä liikkeet on tehty ' +
+        'samoina päivinä — älä oleta push/pull/legs-jakoa liikkeiden kategorioiden perusteella; kategoria kertoo ' +
+        'vain liikkeen tyypin. Jos treenillä on tuttu nimi, ehdota sen tyypillisiä liikkeitä. Älä ehdota ' +
+        'lihasryhmiä, joita on treenattu viimeisen kahden päivän aikana, ellei käyttäjä erikseen pyydä. Jos käyttäjä ' +
+        'on kuvannut tilanteensa, se menee yleisten oletusten edelle. Valitse vain olemassa olevia exerciseId-arvoja ' +
+        'annetusta listasta. Perustelu suomeksi, lyhyesti.',
       messages: [
         {
           role: 'user',
           content:
+            context.section +
+            `Tänään on ${today}.\n\n` +
             `Liikekanta (id: nimi (kategoria)):\n${exerciseList}\n\n` +
             `Viimeaikainen treenihistoria (uusin ensin):\n${history || 'Ei historiaa.'}\n\n` +
             `Tavoite: ${typeof goal === 'string' && goal.trim() ? goal.trim() : 'Ei erityistä tavoitetta — tasapainoinen treeni.'}`,
@@ -196,7 +226,7 @@ aiRouter.post('/suggest-workout', async (req, res) => {
     const text = message.content.find((b) => b.type === 'text')?.text ?? '{}';
     const parsed = JSON.parse(text) as { exerciseIds: string[]; rationale: string };
     const validIds = parsed.exerciseIds.filter((id) => exerciseById.has(id));
-    res.json({ exerciseIds: validIds, rationale: parsed.rationale });
+    res.json({ exerciseIds: validIds, rationale: parsed.rationale, contextUpdatedAt: context.updatedAt });
   } catch (err) {
     console.error(err);
     res.status(502).json({ error: 'Ehdotus epäonnistui' });
