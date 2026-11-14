@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { apiFetch } from '../api/client';
+import { cachedGet } from '../api/cache';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { WeightCard } from '../components/WeightCard';
@@ -51,20 +52,21 @@ export function TodayPage() {
     // fetch does double duty instead of a second round trip.
     const streakFrom = new Date();
     streakFrom.setDate(streakFrom.getDate() - STREAK_WINDOW_DAYS);
-    apiFetch<{ weightEntries: WeightEntry[] }>(
-      `/weight-entries?from=${streakFrom.toISOString().slice(0, 10)}&to=${today}`
-    ).then((res) => {
-      setWeight(res.weightEntries[0] ?? null);
-      const dates = new Set(res.weightEntries.map((e) => e.date.slice(0, 10)));
-      setWeightStreakDays(computeDayStreak(dates, today));
-    });
-    apiFetch<{ stepEntries: StepEntry[] }>(`/step-entries?from=${today}&to=${today}`).then((res) =>
+    cachedGet<{ weightEntries: WeightEntry[] }>(
+      `/weight-entries?from=${streakFrom.toISOString().slice(0, 10)}&to=${today}`,
+      (res) => {
+        setWeight(res.weightEntries[0] ?? null);
+        const dates = new Set(res.weightEntries.map((e) => e.date.slice(0, 10)));
+        setWeightStreakDays(computeDayStreak(dates, today));
+      }
+    );
+    cachedGet<{ stepEntries: StepEntry[] }>(`/step-entries?from=${today}&to=${today}`, (res) =>
       setSteps(res.stepEntries[0] ?? null)
     );
   }
 
   function loadSupplements() {
-    apiFetch<{ supplementEntries: SupplementEntry[] }>(`/supplement-entries?from=${today}&to=${today}`).then((res) =>
+    cachedGet<{ supplementEntries: SupplementEntry[] }>(`/supplement-entries?from=${today}&to=${today}`, (res) =>
       setSupplementEntries(res.supplementEntries)
     );
     // Separate wider fetch for the streak — the card itself only needs
@@ -72,22 +74,23 @@ export function TodayPage() {
     // response instead of widening every call to this endpoint.
     const streakFrom = new Date();
     streakFrom.setDate(streakFrom.getDate() - STREAK_WINDOW_DAYS);
-    apiFetch<{ supplementEntries: SupplementEntry[] }>(
-      `/supplement-entries?from=${streakFrom.toISOString().slice(0, 10)}&to=${today}`
-    ).then((res) => {
-      const dates = new Set(res.supplementEntries.map((e) => e.date.slice(0, 10)));
-      setSupplementStreakDays(computeDayStreak(dates, today));
-    });
+    cachedGet<{ supplementEntries: SupplementEntry[] }>(
+      `/supplement-entries?from=${streakFrom.toISOString().slice(0, 10)}&to=${today}`,
+      (res) => {
+        const dates = new Set(res.supplementEntries.map((e) => e.date.slice(0, 10)));
+        setSupplementStreakDays(computeDayStreak(dates, today));
+      }
+    );
   }
 
   function loadAll() {
-    apiFetch<{ foodEntries: FoodEntry[] }>(`/food-entries?from=${today}&to=${today}`).then((res) =>
+    cachedGet<{ foodEntries: FoodEntry[] }>(`/food-entries?from=${today}&to=${today}`, (res) =>
       setFoodEntries(res.foodEntries)
     );
     loadMeasurements();
     loadSupplements();
-    apiFetch<{ workouts: Workout[] }>(`/workouts?from=${today}&to=${today}`).then((res) => setWorkouts(res.workouts));
-    apiFetch<{ workout: Workout | null }>('/workouts/next').then((res) => setNextWorkout(res.workout));
+    cachedGet<{ workouts: Workout[] }>(`/workouts?from=${today}&to=${today}`, (res) => setWorkouts(res.workouts));
+    cachedGet<{ workout: Workout | null }>('/workouts/next', (res) => setNextWorkout(res.workout));
     // One wide fetch covers the weekly/monthly "treenejä tehty" counts below
     // plus the weekly streak — weekStart can fall in the previous month
     // (e.g. early in the month, before that month's first Monday) and the
@@ -96,7 +99,7 @@ export function TodayPage() {
     streakFrom.setDate(streakFrom.getDate() - STREAK_WINDOW_DAYS);
     const streakFromIso = streakFrom.toISOString().slice(0, 10);
     const statsFrom = [weekStart, monthStart, streakFromIso].sort()[0];
-    apiFetch<{ workouts: Workout[] }>(`/workouts?from=${statsFrom}&to=${today}`).then((res) => {
+    cachedGet<{ workouts: Workout[] }>(`/workouts?from=${statsFrom}&to=${today}`, (res) => {
       setRecentWorkouts(res.workouts);
       const doneWeekStarts = new Set(
         res.workouts.filter((w) => w.status === 'done').map((w) => mondayOfIso(w.date.slice(0, 10)))
@@ -105,10 +108,10 @@ export function TodayPage() {
     });
     // An API key existing means the Apple Health Shortcuts sync has been set
     // up (see /profiili) — in that case steps shouldn't default to manual entry.
-    apiFetch<{ apiKeys: ApiKeySummary[] }>('/api-keys').then((res) => setHealthConnected(res.apiKeys.length > 0));
+    cachedGet<{ apiKeys: ApiKeySummary[] }>('/api-keys', (res) => setHealthConnected(res.apiKeys.length > 0));
   }
 
-  useEffect(loadAll, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(loadAll, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // "Add to Home Screen" keeps this page's WebView suspended instead of
   // unmounting it, so this re-fetch on foreground is what catches changes

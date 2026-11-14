@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiFetch, ApiError } from '../api/client';
+import { cachedGet } from '../api/cache';
 import { Layout } from '../components/Layout';
 import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
 import { todayIso } from '../utils/dates';
@@ -189,19 +190,20 @@ export function LogFoodPage() {
 
   async function loadToday() {
     const today = todayIso();
-    const res = await apiFetch<{ foodEntries: FoodEntry[] }>(`/food-entries?from=${today}&to=${today}`);
-    setTodayEntries(res.foodEntries);
+    await cachedGet<{ foodEntries: FoodEntry[] }>(`/food-entries?from=${today}&to=${today}`, (res) =>
+      setTodayEntries(res.foodEntries)
+    );
   }
 
   function loadFavorites() {
-    apiFetch<{ foods: Food[] }>('/foods/favorites').then((res) => setFavorites(res.foods));
+    cachedGet<{ foods: Food[] }>('/foods/favorites', (res) => setFavorites(res.foods));
   }
 
   function loadTemplates() {
-    apiFetch<{ templates: MealTemplate[] }>('/meal-templates').then((res) => setTemplates(res.templates));
+    cachedGet<{ templates: MealTemplate[] }>('/meal-templates', (res) => setTemplates(res.templates));
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     loadToday();
     loadFavorites();
     loadTemplates();

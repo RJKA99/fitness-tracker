@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { Types } from 'mongoose';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { UserModel } from '../models/User.js';
-import { cleanupExercises } from '../utils/exerciseCleanup.js';
 
 // Self-service one-time bootstrap: the first account to call this becomes
 // admin, same "only works once" pattern already used for /api/auth/register
@@ -51,10 +50,4 @@ adminRouter.post('/users/:id/grant-quota', async (req, res) => {
   if (!user) return res.status(404).json({ error: 'User not found' });
 
   res.json({ user });
-});
-
-// Preview (apply: false) or run (apply: true) the exercise catalog cleanup —
-// see utils/exerciseCleanup.ts.
-adminRouter.post('/cleanup-exercises', async (req, res) => {
-  res.json(await cleanupExercises(req.body?.apply === true));
 });

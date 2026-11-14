@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/client';
+import { cachedGet } from '../api/cache';
 import { getExercises } from '../api/exercises';
 import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
@@ -26,15 +27,15 @@ export function CalendarPage() {
   function loadWorkouts() {
     const from = grid[0].iso;
     const to = grid[grid.length - 1].iso;
-    apiFetch<{ workouts: Workout[] }>(`/workouts?from=${from}&to=${to}`).then((res) => setWorkouts(res.workouts));
+    cachedGet<{ workouts: Workout[] }>(`/workouts?from=${from}&to=${to}`, (res) => setWorkouts(res.workouts));
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     loadWorkouts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, month]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     getExercises(setExercises);
   }, []);
 

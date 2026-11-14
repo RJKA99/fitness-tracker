@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { apiFetch } from '../api/client';
+import { clearCache } from '../api/cache';
 import type { AuthUser, RegisterProfileFields } from '../types';
 
 interface AuthContextValue {
@@ -41,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await apiFetch('/auth/logout', { method: 'POST' });
+    clearCache();
     setUser(null);
   }, []);
 
