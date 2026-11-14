@@ -35,6 +35,8 @@ const workoutSchema = new Schema(
   { timestamps: true }
 );
 
+workoutSchema.index({ userId: 1, date: -1 });
+
 export type Workout = InferSchemaType<typeof workoutSchema> & { _id: Types.ObjectId };
 
 export const WorkoutModel = model('Workout', workoutSchema);

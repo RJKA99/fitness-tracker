@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/client';
+import { getExercises } from '../api/exercises';
 import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
 import { WEEKDAY_LABELS, formatDate, getMonthGrid, monthLabel, todayIso } from '../utils/dates';
@@ -34,7 +35,7 @@ export function CalendarPage() {
   }, [year, month]);
 
   useEffect(() => {
-    apiFetch<{ exercises: Exercise[] }>('/exercises').then((res) => setExercises(res.exercises));
+    getExercises(setExercises);
   }, []);
 
   const workoutsByDay = useMemo(() => {

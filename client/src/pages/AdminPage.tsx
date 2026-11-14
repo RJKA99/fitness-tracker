@@ -7,6 +7,8 @@ import type { AdminUser } from '../types';
 export function AdminPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [grantingId, setGrantingId] = useState<string | null>(null);
+  const [cleanupReport, setCleanupReport] = useState<string[] | null>(null);
+  const [cleaning, setCleaning] = useState(false);
 
   function load() {
     apiFetch<{ users: AdminUser[] }>('/admin/users').then((res) => setUsers(res.users));
@@ -27,6 +29,30 @@ export function AdminPage() {
       load();
     } finally {
       setGrantingId(null);
+    }
+  }
+
+  // Two-step: first call previews what would change, the second applies it
+  // and downloads a JSON backup of every exercise/workout it touched.
+  async function cleanupExercises(apply: boolean) {
+    if (cleaning) return;
+    setCleaning(true);
+    try {
+      const res = await apiFetch<{ report: string[]; applied: boolean; backup?: unknown }>('/admin/cleanup-exercises', {
+        method: 'POST',
+        body: JSON.stringify({ apply }),
+      });
+      if (res.backup) {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(res.backup, null, 2)], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `liikkeet-varmuuskopio-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      setCleanupReport(res.applied ? [] : res.report);
+    } finally {
+      setCleaning(false);
     }
   }
 
@@ -69,6 +95,36 @@ export function AdminPage() {
           );
         })}
         {users.length === 0 && <p className="text-sm text-ink-faint">Ei käyttäjiä.</p>}
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-sand-200 bg-sand-50 p-4">
+        <div className="mb-2 font-medium text-ink">Liikkeiden siivous</div>
+        {cleanupReport === null ? (
+          <button
+            onClick={() => cleanupExercises(false)}
+            disabled={cleaning}
+            className="rounded-lg bg-sand-100 px-3 py-2 text-sm font-medium text-ink transition hover:bg-sand-200 disabled:opacity-50"
+          >
+            {cleaning ? '...' : 'Esikatsele'}
+          </button>
+        ) : cleanupReport.length === 0 ? (
+          <p className="text-sm text-ink-muted">Ei siivottavaa.</p>
+        ) : (
+          <>
+            <ul className="mb-3 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">
+              {cleanupReport.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <button
+              onClick={() => cleanupExercises(true)}
+              disabled={cleaning}
+              className="rounded-lg bg-terracotta px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+            >
+              {cleaning ? '...' : 'Vahvista siivous'}
+            </button>
+          </>
+        )}
       </div>
     </Layout>
   );

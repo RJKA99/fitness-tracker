@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '../api/client';
+import { getExercises } from '../api/exercises';
 import { Layout } from '../components/Layout';
 import { todayIso } from '../utils/dates';
 import type { Exercise, WorkoutTemplate } from '../types';
@@ -43,9 +44,9 @@ export function PlanWorkoutPage() {
   const [aiError, setAiError] = useState<string | null>(null);
 
   function loadExercises() {
-    apiFetch<{ exercises: Exercise[] }>('/exercises').then((res) => {
-      setExercises(res.exercises);
-      setPickExerciseId((prev) => prev || res.exercises[0]?._id || '');
+    getExercises((exercises) => {
+      setExercises(exercises);
+      setPickExerciseId((prev) => prev || exercises[0]?._id || '');
     });
   }
 

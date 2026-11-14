@@ -60,6 +60,7 @@ export function WorkoutForm({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [autosaved, setAutosaved] = useState(false);
+  const [autosaveFailed, setAutosaveFailed] = useState(false);
   const [creatingExercise, setCreatingExercise] = useState(false);
 
   // Keep the latest entries reachable from the visibility/pagehide handlers
@@ -83,6 +84,26 @@ export function WorkoutForm({
   // instead of only on actual unmount.
   const onAutosaveRef = useRef(onAutosave);
   onAutosaveRef.current = onAutosave;
+  // What the server is known to hold. Autosaves only send when the entries
+  // differ from this, so backgrounding a stale, untouched form (e.g. an iOS
+  // PWA resumed hours later) can't overwrite newer data with old state, and
+  // a failed save leaves it unchanged so the next flush retries.
+  const lastSavedJson = useRef(initialEntriesJson.current);
+
+  function autosaveNow(keepalive?: boolean) {
+    const autosave = onAutosaveRef.current;
+    if (!autosave) return;
+    const json = JSON.stringify(entriesRef.current);
+    if (json === lastSavedJson.current) return;
+    Promise.resolve(autosave(entriesRef.current, keepalive ? { keepalive: true } : undefined))
+      .then(() => {
+        lastSavedJson.current = json;
+        setAutosaveFailed(false);
+        setAutosaved(true);
+        setTimeout(() => setAutosaved(false), 1500);
+      })
+      .catch(() => setAutosaveFailed(true));
+  }
 
   // Debounced autosave: persists progress (sets/reps) as the user fills in
   // the workout, so closing the app mid-session doesn't lose anything —
@@ -93,13 +114,8 @@ export function WorkoutForm({
       skipNextAutosave.current = false;
       return;
     }
-    if (JSON.stringify(entries) === initialEntriesJson.current) return;
-    const handle = setTimeout(() => {
-      Promise.resolve(onAutosave(entriesRef.current)).then(() => {
-        setAutosaved(true);
-        setTimeout(() => setAutosaved(false), 1500);
-      });
-    }, 1200);
+    if (JSON.stringify(entries) === lastSavedJson.current) return;
+    const handle = setTimeout(() => autosaveNow(), 1200);
     return () => clearTimeout(handle);
   }, [entries, onAutosave]);
 
@@ -107,11 +123,8 @@ export function WorkoutForm({
   // closed — `keepalive` lets the request survive the page going away.
   useEffect(() => {
     if (!onAutosave) return;
-    const autosave = onAutosave;
     function flush() {
-      if (document.visibilityState === 'hidden') {
-        autosave(entriesRef.current, { keepalive: true });
-      }
+      if (document.visibilityState === 'hidden') autosaveNow(true);
     }
     document.addEventListener('visibilitychange', flush);
     window.addEventListener('pagehide', flush);
@@ -128,11 +141,8 @@ export function WorkoutForm({
   // timeout on every unmount) would silently drop the last ~1.2s of edits.
   useEffect(() => {
     return () => {
-      const autosave = onAutosaveRef.current;
-      if (!autosave) return;
       if (skipNextAutosave.current) return;
-      if (JSON.stringify(entriesRef.current) === initialEntriesJson.current) return;
-      autosave(entriesRef.current, { keepalive: true });
+      autosaveNow(true);
     };
   }, []);
 
@@ -141,7 +151,13 @@ export function WorkoutForm({
     setEntries((prev) => [...prev, { exerciseId: selectedExerciseId, sets: [defaultSet(selectedExerciseId)] }]);
   }
 
-  function updateSet(entryIdx: number, setIdx: number, field: keyof WorkoutSet, value: number) {
+  function updateSet(entryIdx: number, setIdx: number, field: keyof WorkoutSet, input: HTMLInputElement) {
+    // A number input the browser can't parse (e.g. "22,5" typed with a
+    // comma-decimal keyboard) reports value "" — which Number() would turn
+    // into 0 and silently wipe the set. Ignore those keystrokes instead.
+    if (input.validity.badInput) return;
+    const value = Number(input.value.replace(',', '.'));
+    if (!Number.isFinite(value)) return;
     setEntries((prev) =>
       prev.map((entry, i) =>
         i !== entryIdx
@@ -285,7 +301,7 @@ export function WorkoutForm({
                         inputMode="decimal"
                         placeholder="min"
                         value={set.minutes || ''}
-                        onChange={(e) => updateSet(entryIdx, setIdx, 'minutes', Number(e.target.value))}
+                        onChange={(e) => updateSet(entryIdx, setIdx, 'minutes', e.target)}
                         className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
                       />
                       <span className="text-xs text-ink-faint">min</span>
@@ -294,7 +310,7 @@ export function WorkoutForm({
                         inputMode="decimal"
                         placeholder="kcal"
                         value={set.kcal || ''}
-                        onChange={(e) => updateSet(entryIdx, setIdx, 'kcal', Number(e.target.value))}
+                        onChange={(e) => updateSet(entryIdx, setIdx, 'kcal', e.target)}
                         className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
                       />
                       <span className="text-xs text-ink-faint">kcal</span>
@@ -310,7 +326,7 @@ export function WorkoutForm({
                         inputMode="numeric"
                         placeholder="toistot"
                         value={set.reps || ''}
-                        onChange={(e) => updateSet(entryIdx, setIdx, 'reps', Number(e.target.value))}
+                        onChange={(e) => updateSet(entryIdx, setIdx, 'reps', e.target)}
                         className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
                       />
                       <span className="text-xs text-ink-faint">toistoa</span>
@@ -325,7 +341,7 @@ export function WorkoutForm({
                       inputMode="decimal"
                       placeholder="kg"
                       value={set.weightKg || ''}
-                      onChange={(e) => updateSet(entryIdx, setIdx, 'weightKg', Number(e.target.value))}
+                      onChange={(e) => updateSet(entryIdx, setIdx, 'weightKg', e.target)}
                       className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
                     />
                     <span className="text-ink-faint">×</span>
@@ -334,7 +350,7 @@ export function WorkoutForm({
                       inputMode="numeric"
                       placeholder="toistot"
                       value={set.reps || ''}
-                      onChange={(e) => updateSet(entryIdx, setIdx, 'reps', Number(e.target.value))}
+                      onChange={(e) => updateSet(entryIdx, setIdx, 'reps', e.target)}
                       className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
                     />
                   </div>
@@ -358,6 +374,9 @@ export function WorkoutForm({
         </button>
       )}
       {saved && <p className="mt-2 text-center text-sm text-terracotta">Tallennettu!</p>}
+      {autosaveFailed && (
+        <p className="mt-2 text-center text-xs text-red-600">Automaattitallennus epäonnistui — yritetään uudelleen</p>
+      )}
       {!saved && autosaved && <p className="mt-2 text-center text-xs text-ink-faint">Tallennettu automaattisesti</p>}
     </div>
   );

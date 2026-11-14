@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '../api/client';
+import { getExercises } from '../api/exercises';
 import { Layout } from '../components/Layout';
 import { LineChart } from '../components/LineChart';
 import { ActivityHeatmap } from '../components/ActivityHeatmap';
@@ -61,9 +62,9 @@ export function ProgressPage() {
   const INSIGHT_PREVIEW_CHARS = 220;
 
   useEffect(() => {
-    apiFetch<{ exercises: Exercise[] }>('/exercises').then((res) => {
-      setExercises(res.exercises);
-      setExerciseId((prev) => prev || res.exercises[0]?._id || '');
+    getExercises((exercises) => {
+      setExercises(exercises);
+      setExerciseId((prev) => prev || exercises[0]?._id || '');
     });
 
     const to = todayIso();

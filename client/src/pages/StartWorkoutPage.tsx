@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { apiFetch } from '../api/client';
+import { getExercises } from '../api/exercises';
 import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
 import { formatDate } from '../utils/dates';
@@ -17,25 +18,41 @@ export function StartWorkoutPage() {
 
   useEffect(() => {
     apiFetch<{ workout: Workout }>(`/workouts/${id}`).then((res) => setWorkout(res.workout));
-    apiFetch<{ exercises: Exercise[] }>('/exercises').then((res) => setExercises(res.exercises));
+    getExercises(setExercises);
   }, [id]);
 
+  // PATCHes run one at a time, in order — otherwise a slow earlier autosave
+  // can land after a newer one (or after finish()) and roll the workout
+  // back to older sets.
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  function enqueue<T>(fn: () => Promise<T>): Promise<T> {
+    const next = saveQueue.current.catch(() => {}).then(fn);
+    saveQueue.current = next;
+    return next;
+  }
+
   async function finish(entries: WorkoutEntry[]) {
-    const res = await apiFetch<{ workout: Workout; newRecords: NewRecord[] }>(`/workouts/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ entries, status: 'done' }),
-    });
+    const res = await enqueue(() =>
+      apiFetch<{ workout: Workout; newRecords: NewRecord[] }>(`/workouts/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ entries, status: 'done' }),
+      })
+    );
     navigate('/', { replace: true, state: { newRecords: res.newRecords } });
   }
 
   // Saves sets/reps as the user fills them in, without touching `status` —
   // the workout stays 'planned' until finish() explicitly marks it done.
   async function autosave(entries: WorkoutEntry[], opts?: { keepalive?: boolean }) {
-    await apiFetch(`/workouts/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ entries }),
-      keepalive: opts?.keepalive,
-    });
+    const send = () =>
+      apiFetch(`/workouts/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ entries }),
+        keepalive: opts?.keepalive,
+      });
+    // keepalive flushes happen as the page is going away, so they can't
+    // wait their turn in the queue.
+    await (opts?.keepalive ? send() : enqueue(send));
   }
 
   if (!workout || !exercises) {
