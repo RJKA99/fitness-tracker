@@ -21,6 +21,7 @@ export function WorkoutForm({
   onSave,
   onAutosave,
   saveLabel,
+  disabled,
 }: {
   exercises: Exercise[];
   initialEntries?: WorkoutEntry[];
@@ -28,6 +29,9 @@ export function WorkoutForm({
   onSave: (entries: WorkoutEntry[]) => Promise<void>;
   onAutosave?: (entries: WorkoutEntry[], opts?: { keepalive?: boolean }) => Promise<void> | void;
   saveLabel: string;
+  // Renders the form but blocks every input — used while showing a cached
+  // workout that may be stale, until the fresh copy replaces it.
+  disabled?: boolean;
 }) {
   // Cardio exercises log minutes/kcal and bodyweight exercises log reps
   // only (no weight) — look up the exercise's category to decide which
@@ -222,7 +226,7 @@ export function WorkoutForm({
   }
 
   return (
-    <div>
+    <fieldset disabled={disabled}>
       <div className="mb-3 flex gap-2">
         <select
           value={selectedExerciseId}
@@ -378,6 +382,6 @@ export function WorkoutForm({
         <p className="mt-2 text-center text-xs text-red-600">Automaattitallennus epäonnistui — yritetään uudelleen</p>
       )}
       {!saved && autosaved && <p className="mt-2 text-center text-xs text-ink-faint">Tallennettu automaattisesti</p>}
-    </div>
+    </fieldset>
   );
 }

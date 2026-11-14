@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { apiFetch } from '../api/client';
+import { cachedGet, setCache } from '../api/cache';
 import { getExercises } from '../api/exercises';
 import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
@@ -15,11 +16,25 @@ export function StartWorkoutPage() {
   // needs the real exercise list (to tell cardio from strength) the moment
   // it mounts, and the workout fetch alone often resolves first.
   const [exercises, setExercises] = useState<Exercise[] | null>(null);
+  // The workout may first come from cache. WorkoutForm only reads its
+  // initial entries once, so until the fresh copy lands the form stays
+  // disabled, then remounts (via `key`) with the fresh entries — a stale
+  // cached copy is never editable and so can never be autosaved.
+  const [fresh, setFresh] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    apiFetch<{ workout: Workout }>(`/workouts/${id}`).then((res) => setWorkout(res.workout));
+  useLayoutEffect(() => {
+    setFresh(false);
+    setLoadFailed(false);
+    cachedGet<{ workout: Workout }>(`/workouts/${id}`, (res) => setWorkout(res.workout))
+      .then(() => setFresh(true))
+      .catch(() => setLoadFailed(true));
     getExercises(setExercises);
   }, [id]);
+
+  function cacheSaved(saved: Workout) {
+    setCache(`/workouts/${id}`, { workout: saved });
+  }
 
   // PATCHes run one at a time, in order — otherwise a slow earlier autosave
   // can land after a newer one (or after finish()) and roll the workout
@@ -38,6 +53,7 @@ export function StartWorkoutPage() {
         body: JSON.stringify({ entries, status: 'done' }),
       })
     );
+    cacheSaved(res.workout);
     navigate('/', { replace: true, state: { newRecords: res.newRecords } });
   }
 
@@ -45,11 +61,11 @@ export function StartWorkoutPage() {
   // the workout stays 'planned' until finish() explicitly marks it done.
   async function autosave(entries: WorkoutEntry[], opts?: { keepalive?: boolean }) {
     const send = () =>
-      apiFetch(`/workouts/${id}`, {
+      apiFetch<{ workout: Workout }>(`/workouts/${id}`, {
         method: 'PATCH',
         body: JSON.stringify({ entries }),
         keepalive: opts?.keepalive,
-      });
+      }).then((res) => cacheSaved(res.workout));
     // keepalive flushes happen as the page is going away, so they can't
     // wait their turn in the queue.
     await (opts?.keepalive ? send() : enqueue(send));
@@ -70,7 +86,12 @@ export function StartWorkoutPage() {
       </h1>
       <p className="mb-4 text-sm text-ink-muted">{formatDate(workout.date)}</p>
 
+      {loadFailed && (
+        <p className="mb-3 text-sm text-red-600">Treenin lataus epäonnistui — näytetään tallennettu versio.</p>
+      )}
       <WorkoutForm
+        key={fresh ? 'fresh' : 'cached'}
+        disabled={!fresh}
         exercises={exercises}
         initialEntries={workout.entries}
         onExerciseCreated={(ex) =>

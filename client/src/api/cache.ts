@@ -8,9 +8,9 @@ const memory = new Map<string, unknown>();
 // the fresh response arrives — so pages render last-known numbers instead
 // of an empty "0 kcal" state while the request is in flight. Call it from
 // a useLayoutEffect to get the cached render in before first paint.
-// Only for read-only display data: never for something that seeds
-// editable form state (e.g. a single workout), where a stale first value
-// would stick and later be saved back over newer data.
+// A cached value that seeds editable form state must stay read-only until
+// the fresh one arrives (see StartWorkoutPage), or a stale first value
+// could stick and later be saved back over newer data.
 export function cachedGet<T>(path: string, onData: (data: T) => void): Promise<void> {
   let cached = memory.get(path) as T | undefined;
   if (cached === undefined) {
@@ -32,6 +32,18 @@ export function cachedGet<T>(path: string, onData: (data: T) => void): Promise<v
     }
     onData(fresh);
   });
+}
+
+// Overwrites the cached copy with data the client already has (e.g. a
+// PATCH response), so the next cachedGet starts from it instead of an
+// older GET response.
+export function setCache<T>(path: string, data: T) {
+  memory.set(path, data);
+  try {
+    localStorage.setItem(STORAGE_PREFIX + path, JSON.stringify(data));
+  } catch {
+    // ignore
+  }
 }
 
 // Called on logout so the next account on this device never sees the
