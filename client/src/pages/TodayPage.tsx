@@ -137,11 +137,11 @@ export function TodayPage() {
     <Layout>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-xl font-bold text-ink">Tänään</h1>
-        <div className="flex items-center gap-3 text-sm">
-          <Link to="/profiili" className="text-ink-faint transition hover:text-ink-soft">
+        <div className="-mr-2 flex items-center text-sm">
+          <Link to="/profiili" className="px-2 py-2 text-ink-faint transition hover:text-ink-soft">
             Profiili
           </Link>
-          <button onClick={() => logout()} className="text-ink-faint transition hover:text-ink-soft">
+          <button onClick={() => logout()} className="px-2 py-2 text-ink-faint transition hover:text-ink-soft">
             Kirjaudu ulos
           </button>
         </div>

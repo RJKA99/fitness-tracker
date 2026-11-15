@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { parseDecimal } from '../utils/number';
 import { SUPPLEMENT_REFERENCE, findSupplementInfo } from '../data/supplements';
 import { findInteractionsForLoggedNames } from '../data/supplementInteractions';
 import type { SupplementEntry } from '../types';
@@ -31,7 +32,7 @@ export function SupplementsCard({
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   async function save() {
-    const n = Number(amount);
+    const n = parseDecimal(amount);
     if (!name.trim() || !n || n <= 0 || !unit.trim() || saving) return;
     setSaving(true);
     try {
@@ -108,7 +109,7 @@ export function SupplementsCard({
         </datalist>
         <div className="mb-3 flex items-center gap-1.5">
           <input
-            type="number"
+            type="text"
             inputMode="decimal"
             placeholder="määrä"
             value={amount}
@@ -158,7 +159,7 @@ export function SupplementsCard({
             </span>
           )}
         </span>
-        <button onClick={() => setMode('browse')} className="text-xs text-terracotta">
+        <button onClick={() => setMode('browse')} className="-my-2 -mr-2 px-2 py-2 text-xs text-terracotta">
           Selaa tietoa
         </button>
       </div>

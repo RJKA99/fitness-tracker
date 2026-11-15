@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { parseDecimal } from '../utils/number';
 import { apiFetch } from '../api/client';
 import { formatDate, todayIso } from '../utils/dates';
 import type { WeightEntry } from '../types';
@@ -36,7 +37,7 @@ export function WeightCard({
   }
 
   async function save() {
-    const n = Number(input.replace(',', '.'));
+    const n = parseDecimal(input);
     if (!n) return;
     setSaving(true);
     try {

@@ -161,11 +161,16 @@ workoutsRouter.post('/', async (req, res) => {
   if (status !== undefined && !WORKOUT_STATUSES.includes(status)) {
     return res.status(400).json({ error: 'invalid status' });
   }
+  const isDone = (status ?? 'done') === 'done';
+  const cleanEntries = isDone ? withoutEmptySets(entries) : entries;
+  if (isDone && cleanEntries.length === 0) {
+    return res.status(400).json({ error: 'Treenissä ei ole kirjattuja sarjoja' });
+  }
   const workout = await WorkoutModel.create({
     userId: req.userId,
     date: new Date(date),
     name: typeof name === 'string' ? name.trim() : undefined,
-    entries: (status ?? 'done') === 'done' ? withoutEmptySets(entries) : entries,
+    entries: cleanEntries,
     ...(status ? { status } : {}),
   });
   res.status(201).json({ workout });
@@ -180,16 +185,30 @@ workoutsRouter.patch('/:id', async (req, res) => {
     return res.status(400).json({ error: 'invalid status' });
   }
 
-  const existing = await WorkoutModel.findOne({ _id: req.params.id, userId: req.userId }).select('status');
+  const existing = await WorkoutModel.findOne({ _id: req.params.id, userId: req.userId }).select('status entries');
   if (!existing) return res.status(404).json({ error: 'Workout not found' });
+
+  // On the planned -> done transition the stored entries get the same
+  // empty-set cleanup as submitted ones, and an empty result is refused —
+  // otherwise "mark done" on an untouched plan saves an empty workout.
+  const becomesDone = existing.status !== 'done' && status === 'done';
+  const finalEntries =
+    entries !== undefined
+      ? (status ?? existing.status) === 'done'
+        ? withoutEmptySets(entries)
+        : entries
+      : becomesDone
+        ? withoutEmptySets(existing.toObject().entries as unknown as EntryInput[])
+        : undefined;
+  if (becomesDone && finalEntries?.length === 0) {
+    return res.status(400).json({ error: 'Treenissä ei ole kirjattuja sarjoja' });
+  }
 
   const workout = await WorkoutModel.findOneAndUpdate(
     { _id: req.params.id, userId: req.userId },
     {
       ...(typeof name === 'string' ? { name: name.trim() } : {}),
-      ...(entries !== undefined
-        ? { entries: (status ?? existing.status) === 'done' ? withoutEmptySets(entries) : entries }
-        : {}),
+      ...(finalEntries !== undefined ? { entries: finalEntries } : {}),
       ...(status !== undefined ? { status } : {}),
     },
     { new: true }

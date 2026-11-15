@@ -53,7 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     apiFetch<{ user: AuthUser }>('/auth/me')
       .then((res) => setUser(res.user))
       .catch((err) => {
-        if (err instanceof ApiError && err.status === 401) {
+        // 401: session expired; 404: the account no longer exists.
+        if (err instanceof ApiError && (err.status === 401 || err.status === 404)) {
           clearCache();
           clearActiveWorkout();
           setUser(null);

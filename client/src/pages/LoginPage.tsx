@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { parseDecimal } from '../utils/number';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../api/client';
@@ -38,8 +39,8 @@ export function LoginPage() {
         await login(email, password);
       } else {
         await register(email, password, {
-          heightCm: Number(heightCm),
-          weightKg: Number(weightKg),
+          heightCm: parseDecimal(heightCm),
+          weightKg: parseDecimal(weightKg),
           birthDate,
           sex,
           activityLevel,
@@ -105,7 +106,7 @@ export function LoginPage() {
                 <div>
                   <label className="mb-1 block text-xs font-medium text-ink-muted">Pituus (cm)</label>
                   <input
-                    type="number"
+                    type="text"
                     required
                     inputMode="decimal"
                     placeholder="175"
@@ -117,7 +118,7 @@ export function LoginPage() {
                 <div>
                   <label className="mb-1 block text-xs font-medium text-ink-muted">Paino (kg)</label>
                   <input
-                    type="number"
+                    type="text"
                     required
                     inputMode="decimal"
                     placeholder="75"

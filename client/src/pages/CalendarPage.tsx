@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api/client';
 import { cachedGet } from '../api/cache';
 import { getExercises } from '../api/exercises';
@@ -7,7 +7,7 @@ import { clearActiveWorkout } from '../utils/activeWorkout';
 import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
 import { WEEKDAY_LABELS, formatDate, getMonthGrid, monthLabel, todayIso } from '../utils/dates';
-import type { Exercise, NewRecord, Workout, WorkoutEntry } from '../types';
+import type { Exercise, NewRecord, Workout, WorkoutEntry, WorkoutTemplate } from '../types';
 
 function dayKey(iso: string): string {
   return iso.slice(0, 10);
@@ -22,6 +22,9 @@ export function CalendarPage() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [prBanner, setPrBanner] = useState<NewRecord[]>([]);
+  const [newName, setNewName] = useState('');
+  const [templateNames, setTemplateNames] = useState<string[]>([]);
+  const navigate = useNavigate();
 
   const grid = useMemo(() => getMonthGrid(year, month), [year, month]);
 
@@ -37,6 +40,9 @@ export function CalendarPage() {
   }, [year, month]);
 
   useLayoutEffect(() => {
+    cachedGet<{ templates: WorkoutTemplate[] }>('/workout-templates', (res) =>
+      setTemplateNames(res.templates.map((t) => t.name))
+    );
     getExercises(setExercises);
   }, []);
 
@@ -83,13 +89,24 @@ export function CalendarPage() {
     const status = selectedDate > todayIso() ? 'planned' : 'done';
     await apiFetch('/workouts', {
       method: 'POST',
-      body: JSON.stringify({ date: selectedDate, entries, status }),
+      body: JSON.stringify({ date: selectedDate, name: newName.trim() || undefined, entries, status }),
     });
+    setNewName('');
     setShowForm(false);
     loadWorkouts();
   }
 
-  async function markDone(id: string) {
+  async function markDone(w: Workout) {
+    const id = w._id;
+    // Marking a planned workout done without any logged sets would put an
+    // empty workout into the history and streaks — open it for logging instead.
+    const hasData = w.entries.some((e) => e.sets.some((s) => s.weightKg || s.reps || s.minutes || s.kcal));
+    if (!hasData) {
+      if (window.confirm('Treenissä ei ole vielä kirjattuja sarjoja. Avataanko treeni kirjaamista varten?')) {
+        navigate(`/treeni/${id}`);
+      }
+      return;
+    }
     const res = await apiFetch<{ workout: Workout; newRecords: NewRecord[] }>(`/workouts/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ status: 'done' }),
@@ -99,7 +116,9 @@ export function CalendarPage() {
     loadWorkouts();
   }
 
-  async function deleteWorkout(id: string) {
+  async function deleteWorkout(w: Workout) {
+    const id = w._id;
+    if (!window.confirm(`Poistetaanko ${w.name || 'treeni'} (${formatDate(w.date)}) pysyvästi? Tätä ei voi perua.`)) return;
     await apiFetch(`/workouts/${id}`, { method: 'DELETE' });
     clearActiveWorkout(id);
     loadWorkouts();
@@ -191,16 +210,19 @@ export function CalendarPage() {
                 >
                   {w.status === 'planned' ? 'Suunniteltu' : 'Tehty'}
                 </span>
-                <div className="flex gap-2">
+                <div className="-my-2 -mr-2 flex items-center">
                   {w.status === 'planned' && (
-                    <button onClick={() => markDone(w._id)} className="text-sm text-terracotta">
+                    <button onClick={() => markDone(w)} className="px-2 py-2 text-sm text-terracotta">
                       Merkitse tehdyksi
                     </button>
                   )}
-                  <Link to={`/treeni/${w._id}`} className="text-sm text-terracotta">
+                  <Link to={`/treeni/${w._id}`} className="px-2 py-2 text-sm text-terracotta">
                     Muokkaa
                   </Link>
-                  <button onClick={() => deleteWorkout(w._id)} className="text-sm text-red-600">
+                  <button
+                    onClick={() => deleteWorkout(w)}
+                    className="ml-2 border-l border-sand-200 px-3 py-2 text-sm text-red-600"
+                  >
                     Poista
                   </button>
                 </div>
@@ -223,7 +245,21 @@ export function CalendarPage() {
           </button>
         ) : (
           <div className="mt-3">
+            <input
+              type="text"
+              list="calendar-workout-names"
+              placeholder="Treenin nimi (esim. Selkätreeni)"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="mb-3 w-full rounded-xl border border-sand-200 bg-sand-50 px-3 py-2.5 text-ink placeholder-ink-faint outline-none focus:border-terracotta/60"
+            />
+            <datalist id="calendar-workout-names">
+              {templateNames.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
             <WorkoutForm
+              requireSets={selectedDate <= todayIso()}
               exercises={exercises}
               onExerciseCreated={(ex) =>
                 setExercises((prev) => [...prev, ex].sort((a, b) => a.name.localeCompare(b.name)))

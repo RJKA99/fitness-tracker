@@ -16,6 +16,7 @@ import { exportRouter } from './routes/export.js';
 import { aiRouter } from './routes/ai.js';
 import { adminRouter, adminClaimRouter } from './routes/admin.js';
 import { getDb } from './db.js';
+import { forwardAsyncErrors } from './utils/asyncErrors.js';
 
 export const app = express();
 
@@ -62,7 +63,14 @@ app.use('/api/ai', aiRouter);
 app.use('/api/admin', adminClaimRouter);
 app.use('/api/admin', adminRouter);
 
+forwardAsyncErrors(app);
+
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  // A malformed id or value in the URL/body (Mongoose CastError) is the
+  // caller's mistake, not a server failure.
+  if (err instanceof Error && err.name === 'CastError') {
+    return res.status(400).json({ error: 'Virheellinen tunniste tai arvo' });
+  }
   console.error(err);
   res.status(500).json({ error: 'Internal server error' });
 });

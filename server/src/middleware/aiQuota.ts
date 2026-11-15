@@ -49,6 +49,11 @@ export async function requireAiQuota(req: Request, res: Response, next: NextFunc
     return res.status(401).json({ error: 'Not authenticated' });
   }
 
+  // Admins (the app owner) aren't limited — only the global daily backstop
+  // above applies to them.
+  const caller = await UserModel.findById(req.userId).select('role');
+  if (caller?.role === 'admin') return next();
+
   // $ifNull guards accounts created before these fields existed on the
   // schema — without it, a missing field on either side makes $lt false
   // and locks the user out immediately instead of defaulting to 0/10.

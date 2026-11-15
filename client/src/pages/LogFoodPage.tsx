@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiFetch, ApiError } from '../api/client';
 import { cachedGet } from '../api/cache';
+import { DecimalInput } from '../components/DecimalInput';
+import { parseDecimal } from '../utils/number';
 import { Layout } from '../components/Layout';
 import { useRefetchOnForeground } from '../hooks/useRefetchOnForeground';
 import { todayIso } from '../utils/dates';
@@ -38,10 +40,18 @@ function FoodEntryRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [input, setInput] = useState(String(entry.quantityGrams));
+  // First tap arms the delete ("Varmasti?"), second tap within 3 s deletes —
+  // guards against mis-taps without a blocking dialog on every removal.
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  useEffect(() => {
+    if (!confirmingRemove) return;
+    const t = setTimeout(() => setConfirmingRemove(false), 3000);
+    return () => clearTimeout(t);
+  }, [confirmingRemove]);
   const [saving, setSaving] = useState(false);
 
   async function save() {
-    const n = Number(input);
+    const n = parseDecimal(input);
     if (!n || n <= 0) return;
     setSaving(true);
     try {
@@ -63,7 +73,7 @@ function FoodEntryRow({
         <div className="flex items-center gap-1.5">
           <input
             autoFocus
-            type="number"
+            type="text"
             inputMode="decimal"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -89,15 +99,21 @@ function FoodEntryRow({
           setInput(String(entry.quantityGrams));
           setEditing(true);
         }}
-        className="text-left"
+        className="min-w-0 text-left"
       >
         <div className={wrapped ? 'text-sm font-medium text-ink' : 'text-sm text-ink'}>{entry.name}</div>
         <div className="text-xs text-ink-muted">
           {entry.quantityGrams} g · {Math.round((entry.per100g.kcal * entry.quantityGrams) / 100)} kcal
         </div>
       </button>
-      <button onClick={() => onRemove(entry._id)} disabled={removing} className="text-sm text-red-600 disabled:opacity-50">
-        {removing ? '...' : 'Poista'}
+      <button
+        onClick={() => (confirmingRemove ? onRemove(entry._id) : setConfirmingRemove(true))}
+        disabled={removing}
+        className={`-my-2 -mr-2 shrink-0 px-3 py-2 text-sm disabled:opacity-50 ${
+          confirmingRemove ? 'font-medium text-red-700' : 'text-red-600'
+        }`}
+      >
+        {removing ? '...' : confirmingRemove ? 'Varmasti?' : 'Poista'}
       </button>
     </div>
   );
@@ -303,11 +319,11 @@ export function LogFoodPage() {
     if (!manualName.trim() || creatingFood) return;
     setCreatingFood(true);
     try {
-      const kcal = Number(manualKcal);
-      const proteinG = Number(manualProtein);
-      const carbsG = Number(manualCarbs);
-      const fatG = Number(manualFat);
-      const unitWeightG = manualUnitWeight.trim() ? Number(manualUnitWeight) : undefined;
+      const kcal = parseDecimal(manualKcal);
+      const proteinG = parseDecimal(manualProtein);
+      const carbsG = parseDecimal(manualCarbs);
+      const fatG = parseDecimal(manualFat);
+      const unitWeightG = manualUnitWeight.trim() ? parseDecimal(manualUnitWeight) : undefined;
       const unitLabel = manualUnitLabel.trim() || undefined;
       const res = await apiFetch<{ food: Food }>('/foods', {
         method: 'POST',
@@ -336,7 +352,7 @@ export function LogFoodPage() {
 
   async function saveUnitWeight() {
     if (!selected || savingUnitWeight) return;
-    const weight = Number(unitWeightInput);
+    const weight = parseDecimal(unitWeightInput);
     if (!weight || weight <= 0 || !unitLabelInput.trim()) return;
     setSavingUnitWeight(true);
     try {
@@ -659,7 +675,7 @@ export function LogFoodPage() {
           />
           <div className="grid grid-cols-2 gap-2">
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
               placeholder="kcal / 100g"
               value={manualKcal}
@@ -667,7 +683,7 @@ export function LogFoodPage() {
               className={inputClass}
             />
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
               placeholder="proteiini g"
               value={manualProtein}
@@ -675,7 +691,7 @@ export function LogFoodPage() {
               className={inputClass}
             />
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
               placeholder="hiilihydraatti g"
               value={manualCarbs}
@@ -683,7 +699,7 @@ export function LogFoodPage() {
               className={inputClass}
             />
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
               placeholder="rasva g"
               value={manualFat}
@@ -700,7 +716,7 @@ export function LogFoodPage() {
               className={inputClass}
             />
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
               placeholder="g / kpl (valinnainen)"
               value={manualUnitWeight}
@@ -793,11 +809,11 @@ export function LogFoodPage() {
           </button>
           {voiceError && <p className="mb-2 text-sm text-red-600">{voiceError}</p>}
           {voiceSummary && <p className="mb-2 text-sm text-terracotta">{voiceSummary}</p>}
-          <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            <button onClick={() => setManualBarcode('')} className="text-terracotta">
+          <div className="-ml-2 mb-1 flex flex-wrap gap-x-2 text-xs">
+            <button onClick={() => setManualBarcode('')} className="px-2 py-2 text-terracotta">
               Syötä EAN käsin
             </button>
-            <button onClick={() => setManualFoodForm(true)} className="text-terracotta">
+            <button onClick={() => setManualFoodForm(true)} className="px-2 py-2 text-terracotta">
               + Lisää ruoka-aine käsin
             </button>
           </div>
@@ -934,7 +950,7 @@ export function LogFoodPage() {
                 className="min-w-0 flex-1 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-sm text-ink outline-none focus:border-terracotta/60"
               />
               <input
-                type="number"
+                type="text"
                 inputMode="decimal"
                 placeholder="g / kpl"
                 value={unitWeightInput}
@@ -988,19 +1004,15 @@ export function LogFoodPage() {
               </div>
             )}
             {quantityMode === 'units' && selected.unitWeightG ? (
-              <input
-                type="number"
-                inputMode="decimal"
+              <DecimalInput
                 value={unitCount}
-                onChange={(e) => updateUnitCount(Number(e.target.value))}
+                onValueChange={updateUnitCount}
                 className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
               />
             ) : (
-              <input
-                type="number"
-                inputMode="decimal"
+              <DecimalInput
                 value={grams}
-                onChange={(e) => setGrams(Number(e.target.value))}
+                onValueChange={setGrams}
                 className="w-24 rounded-lg border border-sand-200 bg-sand-50 px-2 py-1.5 text-center text-ink outline-none focus:border-terracotta/60"
               />
             )}

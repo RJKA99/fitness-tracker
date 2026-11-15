@@ -42,7 +42,7 @@ export function HealthSyncGuide() {
               <strong>Get Contents of URL</strong> — paina "Show More" ja täytä:
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 <li>
-                  URL: <code>https://fitness.robinkarlsson.fi/api/step-entries</code>
+                  URL: <code className="break-all">https://fitness.robinkarlsson.fi/api/step-entries</code>
                 </li>
                 <li>
                   Method: <strong>PUT</strong>

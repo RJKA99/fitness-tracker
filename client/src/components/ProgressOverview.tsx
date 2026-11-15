@@ -43,8 +43,12 @@ export function ProgressOverview({
 }) {
   const [showInsufficient, setShowInsufficient] = useState(false);
 
-  const rated = summary.exercises.filter((e) => e.ratePerMonth !== null);
-  const insufficient = summary.exercises.filter((e) => e.ratePerMonth === null);
+  // Reps-only exercises are maintenance (see server utils/progress.ts):
+  // listed on their own, never in the highlights or overall rate.
+  const maintenance = summary.exercises.filter((e) => e.metric === 'reps');
+  const tracked = summary.exercises.filter((e) => e.metric !== 'reps');
+  const rated = tracked.filter((e) => e.ratePerMonth !== null);
+  const insufficient = tracked.filter((e) => e.ratePerMonth === null);
 
   // Highlights use only exercises with enough sessions to trust, and skip
   // paused ones — "lagging" should point at something you're still doing.
@@ -132,11 +136,28 @@ export function ProgressOverview({
         </>
       )}
 
+      {maintenance.length > 0 && (
+        <div className="mt-4">
+          <div className="mb-1 text-[11px] font-medium text-ink-faint">Ylläpito (kehonpainoliikkeet)</div>
+          <div className="flex flex-wrap gap-1.5">
+            {maintenance.map((e) => (
+              <button
+                key={e.exerciseId}
+                onClick={() => onSelect(e.exerciseId)}
+                className="rounded-full bg-sand-100 px-2.5 py-1.5 text-xs text-ink-muted"
+              >
+                {e.name} · {e.sessions} krt
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {insufficient.length > 0 && (
         <div className="mt-4">
           <button
             onClick={() => setShowInsufficient((v) => !v)}
-            className="text-xs font-medium text-ink-muted hover:text-ink-soft"
+            className="-ml-2 px-2 py-2 text-xs font-medium text-ink-muted hover:text-ink-soft"
           >
             {showInsufficient ? '▾' : '▸'} Liian vähän dataa ({insufficient.length})
           </button>
@@ -150,7 +171,7 @@ export function ProgressOverview({
                   <button
                     key={e.exerciseId}
                     onClick={() => onSelect(e.exerciseId)}
-                    className="rounded-full bg-sand-100 px-2 py-0.5 text-xs text-ink-muted"
+                    className="rounded-full bg-sand-100 px-2.5 py-1.5 text-xs text-ink-muted"
                   >
                     {e.name} · {e.sessions} krt
                   </button>
@@ -162,7 +183,7 @@ export function ProgressOverview({
       )}
 
       <p className="mt-4 text-[11px] leading-snug text-ink-faint">
-        Painoliikkeissä paino ja toistot yhdistetään arvioiduksi maksimiksi (1RM), joten myös toistojen lisääminen
+        Kehonpainoliikkeet ovat ylläpitoa eivätkä vaikuta kokonaiskehitykseen. Painoliikkeissä paino ja toistot yhdistetään arvioiduksi maksimiksi (1RM), joten myös toistojen lisääminen
         samalla painolla on kehitystä. Kehitysvauhti on viimeisen 90 päivän trendi, jossa yksittäinen poikkeava
         treeni ei heilauta tulosta. Alle 3 kerran trendit ovat alustavia.
       </p>

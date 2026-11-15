@@ -322,7 +322,7 @@ export function ProfilePage() {
             <button
               onClick={() => revokeApiKey(key._id)}
               disabled={revokingKeyId === key._id}
-              className="text-sm text-red-600 disabled:opacity-50"
+              className="-my-2 -mr-2 shrink-0 px-3 py-2 text-sm text-red-600 disabled:opacity-50"
             >
               {revokingKeyId === key._id ? '...' : 'Poista'}
             </button>

@@ -120,6 +120,7 @@ export function StartWorkoutPage() {
           setExercises((prev) => [...(prev ?? []), ex].sort((a, b) => a.name.localeCompare(b.name)))
         }
         onSave={finish}
+        requireSets
         onAutosave={autosave}
         saveLabel={workout.status === 'done' ? 'Tallenna muutokset' : 'Merkitse tehdyksi'}
       />

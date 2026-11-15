@@ -38,7 +38,7 @@ export function AdminPage() {
 
       <div className="space-y-2">
         {users.map((u) => {
-          const overLimit = u.aiCallsUsed >= u.aiCallsLimit;
+          const overLimit = u.role !== 'admin' && u.aiCallsUsed >= u.aiCallsLimit;
           return (
             <div key={u._id} className="rounded-2xl border border-sand-200 bg-sand-50 p-4">
               <div className="flex items-center justify-between">
@@ -62,8 +62,14 @@ export function AdminPage() {
                 </button>
               </div>
               <div className={`mt-2 text-sm ${overLimit ? 'text-red-600' : 'text-ink-muted'}`}>
-                AI-kutsuja käytetty: {u.aiCallsUsed} / {u.aiCallsLimit}
-                {overLimit && ' — kiintiö täynnä'}
+                {u.role === 'admin' ? (
+                  'AI-kutsut: rajaton (admin)'
+                ) : (
+                  <>
+                    AI-kutsuja käytetty: {u.aiCallsUsed} / {u.aiCallsLimit}
+                    {overLimit && ' — kiintiö täynnä'}
+                  </>
+                )}
               </div>
             </div>
           );

@@ -23,6 +23,7 @@ export function WorkoutForm({
   onAutosave,
   saveLabel,
   disabled,
+  requireSets,
 }: {
   exercises: Exercise[];
   initialEntries?: WorkoutEntry[];
@@ -33,6 +34,9 @@ export function WorkoutForm({
   // Renders the form but blocks every input — used while showing a cached
   // workout that may be stale, until the fresh copy replaces it.
   disabled?: boolean;
+  // Saving marks the workout done: refuse when no set has any data, so an
+  // empty workout can't land in the history and streaks.
+  requireSets?: boolean;
 }) {
   // Cardio exercises log minutes/kcal and bodyweight exercises log reps
   // only (no weight) — look up the exercise's category to decide which
@@ -66,6 +70,7 @@ export function WorkoutForm({
   const [saved, setSaved] = useState(false);
   const [autosaved, setAutosaved] = useState(false);
   const [autosaveFailed, setAutosaveFailed] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [creatingExercise, setCreatingExercise] = useState(false);
 
   // Keep the latest entries reachable from the visibility/pagehide handlers
@@ -214,6 +219,12 @@ export function WorkoutForm({
 
   async function save() {
     if (entries.length === 0) return;
+    const hasData = entries.some((e) => e.sets.some((s) => s.weightKg || s.reps || s.minutes || s.kcal));
+    if (requireSets && !hasData) {
+      setSaveError('Kirjaa vähintään yksi sarja ennen tallennusta.');
+      return;
+    }
+    setSaveError(null);
     setSaving(true);
     try {
       await onSave(entries);
@@ -227,7 +238,10 @@ export function WorkoutForm({
   }
 
   return (
-    <fieldset disabled={disabled}>
+    // min-w-0: a fieldset's default min-width is its widest content (the
+    // longest exercise name in the select), which pushed the buttons off
+    // narrow phone screens.
+    <fieldset disabled={disabled} className="min-w-0">
       <div className="mb-3 flex gap-2">
         <select
           value={selectedExerciseId}
@@ -371,6 +385,7 @@ export function WorkoutForm({
         </button>
       )}
       {saved && <p className="mt-2 text-center text-sm text-terracotta">Tallennettu!</p>}
+      {saveError && <p className="mt-2 text-center text-sm text-red-600">{saveError}</p>}
       {autosaveFailed && (
         <p className="mt-2 text-center text-xs text-red-600">Automaattitallennus epäonnistui — yritetään uudelleen</p>
       )}

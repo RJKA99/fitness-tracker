@@ -164,11 +164,16 @@ export function exerciseProgress(category: string, sessions: SessionInput[], now
   };
 }
 
-export function overallRate(items: { ratePerMonth: number | null; weight: number }[]): number | null {
+// Reps-only (bodyweight) exercises are maintenance work — done to train
+// without a gym, not to chase ever-higher rep counts — so they don't count
+// towards the overall rate (the page lists them separately).
+export function overallRate(
+  items: { metric: ProgressMetric; ratePerMonth: number | null; weight: number }[]
+): number | null {
   let sum = 0;
   let total = 0;
-  for (const { ratePerMonth, weight } of items) {
-    if (ratePerMonth === null || weight <= 0) continue;
+  for (const { metric, ratePerMonth, weight } of items) {
+    if (metric === 'reps' || ratePerMonth === null || weight <= 0) continue;
     sum += Math.max(-RATE_CLAMP, Math.min(RATE_CLAMP, ratePerMonth)) * weight;
     total += weight;
   }
