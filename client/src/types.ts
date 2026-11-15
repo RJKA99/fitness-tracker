@@ -54,9 +54,20 @@ export interface WorkoutSet {
   kcal?: number;
 }
 
+export interface PlanTarget {
+  sets: number;
+  repsMin?: number;
+  repsMax?: number;
+  weightKg?: number;
+  minutes?: number;
+}
+
 export interface WorkoutEntry {
   exerciseId: string;
   sets: WorkoutSet[];
+  // Present when the workout was started from a plan (docs/workout-plans-spec.md).
+  target?: PlanTarget;
+  optional?: boolean;
 }
 
 export type WorkoutStatus = 'planned' | 'done';
@@ -67,6 +78,8 @@ export interface Workout {
   name?: string;
   entries: WorkoutEntry[];
   status: WorkoutStatus;
+  planId?: string;
+  planWorkoutKey?: string;
 }
 
 export interface ExerciseHistoryPoint {
@@ -178,4 +191,59 @@ export interface ExerciseProgress {
 export interface ProgressSummary {
   overallRatePerMonth: number | null;
   exercises: ExerciseProgress[];
+}
+
+export interface PlanExercise extends PlanTarget {
+  exerciseId: string;
+  name: string;
+  core: boolean;
+  note?: string;
+}
+
+export interface PlanWorkout {
+  key: string;
+  name: string;
+  note?: string;
+  exercises: PlanExercise[];
+}
+
+export interface Plan {
+  _id: string;
+  name: string;
+  notes: { key: string; value: string }[];
+  durationWeeks?: number;
+  pace?: { min: number; max: number };
+  status: 'active' | 'archived';
+  startedAt: string;
+  endedAt?: string;
+  workouts: PlanWorkout[];
+}
+
+export interface PlanNextUp {
+  key: string;
+  name: string;
+  lastDoneAt: string | null;
+  daysSince: number | null;
+}
+
+// POST /plans/parse — the plan as parsed (names as written), not yet saved.
+export interface ParsedPlan {
+  name: string;
+  durationWeeks?: number;
+  pace?: { min: number; max: number };
+  notes: { key: string; value: string }[];
+  workouts: { name: string; note?: string; exercises: (PlanTarget & { name: string; core: boolean; note?: string })[] }[];
+}
+
+export interface ExerciseMatch {
+  name: string;
+  status: 'exact' | 'alias' | 'suggest' | 'new';
+  exerciseId?: string;
+  suggestions: { exerciseId: string; name: string }[];
+  guessedCategory: string;
+}
+
+export interface PlanParseErrorItem {
+  line: number;
+  message: string;
 }

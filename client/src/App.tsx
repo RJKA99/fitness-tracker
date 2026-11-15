@@ -12,6 +12,8 @@ import { ProfilePage } from './pages/ProfilePage';
 import { ProgressPage } from './pages/ProgressPage';
 import { AdminPage } from './pages/AdminPage';
 import { AdminRoute } from './components/AdminRoute';
+import { PlanPage } from './pages/PlanPage';
+import { PlanImportPage } from './pages/PlanImportPage';
 
 declare const __COMMIT_SHA__: string;
 
@@ -54,6 +56,8 @@ export function App() {
           <Route path="/" element={<TodayPage />} />
           <Route path="/treeni" element={<PlanWorkoutPage />} />
           <Route path="/treeni/:id" element={<StartWorkoutPage />} />
+          <Route path="/ohjelma" element={<PlanPage />} />
+          <Route path="/ohjelma/tuo" element={<PlanImportPage />} />
           <Route path="/ruoka" element={<LogFoodPage />} />
           <Route path="/kalenteri" element={<CalendarPage />} />
           <Route path="/kehitys" element={<ProgressPage />} />

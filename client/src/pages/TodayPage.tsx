@@ -2,6 +2,8 @@ import { useLayoutEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { apiFetch } from '../api/client';
 import { cachedGet } from '../api/cache';
+import { activePlanPath, type ActivePlanResponse } from '../api/plans';
+import { NextUpCard } from '../components/NextUpCard';
 import { useAuth } from '../context/AuthContext';
 import { Layout } from '../components/Layout';
 import { WeightCard } from '../components/WeightCard';
@@ -35,6 +37,7 @@ export function TodayPage() {
   const [healthConnected, setHealthConnected] = useState(false);
   const [recentWorkouts, setRecentWorkouts] = useState<Workout[]>([]);
   const [supplementEntries, setSupplementEntries] = useState<SupplementEntry[]>([]);
+  const [planData, setPlanData] = useState<ActivePlanResponse | null>(null);
   const [weightStreakDays, setWeightStreakDays] = useState(0);
   const [workoutStreakWeeks, setWorkoutStreakWeeks] = useState(0);
   const [supplementStreakDays, setSupplementStreakDays] = useState(0);
@@ -92,6 +95,7 @@ export function TodayPage() {
     loadSupplements();
     cachedGet<{ workouts: Workout[] }>(`/workouts?from=${today}&to=${today}`, (res) => setWorkouts(res.workouts));
     cachedGet<{ workout: Workout | null }>('/workouts/next', (res) => setNextWorkout(res.workout));
+    cachedGet<ActivePlanResponse>(activePlanPath(), setPlanData);
     // One wide fetch covers the weekly/monthly "treenejä tehty" counts below
     // plus the weekly streak — weekStart can fall in the previous month
     // (e.g. early in the month, before that month's first Monday) and the
@@ -255,6 +259,8 @@ export function TodayPage() {
         </Link>
       )}
 
+      {planData?.plan && !activeWorkout && <NextUpCard data={planData} weekWorkoutCount={weekWorkoutCount} />}
+
       {plannedTodayWorkout && plannedTodayWorkout._id === activeWorkout?.id ? null : plannedTodayWorkout &&
         doneWorkouts.length === 0 ? (
         <Link
@@ -285,7 +291,7 @@ export function TodayPage() {
             {nextWorkout.name || 'Treeni'} — {relativeDayLabel(nextWorkout.date)}
           </div>
         </Link>
-      ) : !nextWorkout ? (
+      ) : !nextWorkout && !planData?.plan ? (
         <Link
           to="/treeni"
           className="mt-3 block rounded-2xl border border-sand-200 bg-sand-50 p-4 transition hover:border-sand-300"

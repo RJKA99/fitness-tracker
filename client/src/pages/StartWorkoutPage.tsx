@@ -7,7 +7,7 @@ import { Layout } from '../components/Layout';
 import { WorkoutForm } from '../components/WorkoutForm';
 import { formatDate } from '../utils/dates';
 import { clearActiveWorkout, setActiveWorkout } from '../utils/activeWorkout';
-import type { Exercise, NewRecord, Workout, WorkoutEntry } from '../types';
+import type { Exercise, NewRecord, Workout, WorkoutEntry, WorkoutSet } from '../types';
 
 export function StartWorkoutPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +23,7 @@ export function StartWorkoutPage() {
   // cached copy is never editable and so can never be autosaved.
   const [fresh, setFresh] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [lastResults, setLastResults] = useState<Record<string, { sets: WorkoutSet[] }>>({});
 
   useLayoutEffect(() => {
     setFresh(false);
@@ -36,6 +37,17 @@ export function StartWorkoutPage() {
       });
     getExercises(setExercises);
   }, [id]);
+
+  // "Viimeksi …" per exercise — the previous time each was done.
+  const exerciseIdsKey = workout?.entries.map((e) => e.exerciseId).join(',') ?? '';
+  useEffect(() => {
+    if (!exerciseIdsKey) return;
+    apiFetch<{ results: Record<string, { sets: WorkoutSet[] }> }>(
+      `/workouts/last-results?exerciseIds=${exerciseIdsKey}&exclude=${id}`
+    )
+      .then((res) => setLastResults(res.results))
+      .catch(() => {});
+  }, [exerciseIdsKey, id]);
 
   // A planned workout opened here is "in progress" — the Treeni tab and
   // Tänään page link back to it until it's marked done.
@@ -121,6 +133,7 @@ export function StartWorkoutPage() {
         }
         onSave={finish}
         requireSets
+        lastResults={lastResults}
         onAutosave={autosave}
         saveLabel={workout.status === 'done' ? 'Tallenna muutokset' : 'Merkitse tehdyksi'}
       />

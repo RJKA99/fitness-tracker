@@ -27,7 +27,8 @@ export function BottomNav() {
             end={link.to === '/'}
             className={({ isActive: matched }) => {
               // The Treeni tab may point at /treeni/:id, so match the whole section.
-              const isActive = link.to === '/treeni' ? pathname.startsWith('/treeni') : matched;
+              const isActive =
+                link.to === '/treeni' ? pathname.startsWith('/treeni') || pathname.startsWith('/ohjelma') : matched;
               return `flex flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[10px] font-medium transition ${
                 isActive ? 'bg-forest-100 text-forest-700' : 'text-ink-muted hover:text-ink'
               }`;

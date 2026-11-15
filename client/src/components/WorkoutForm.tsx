@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../api/client';
 import { DecimalInput } from './DecimalInput';
+import { formatTarget } from '../utils/plan';
 import type { Exercise, WorkoutEntry, WorkoutSet } from '../types';
 
 const CATEGORIES: { value: string; label: string }[] = [
@@ -24,6 +25,7 @@ export function WorkoutForm({
   saveLabel,
   disabled,
   requireSets,
+  lastResults,
 }: {
   exercises: Exercise[];
   initialEntries?: WorkoutEntry[];
@@ -37,6 +39,8 @@ export function WorkoutForm({
   // Saving marks the workout done: refuse when no set has any data, so an
   // empty workout can't land in the history and streaks.
   requireSets?: boolean;
+  // Most recent done sets per exercise id, shown as "Viimeksi …".
+  lastResults?: Record<string, { sets: WorkoutSet[] }>;
 }) {
   // Cardio exercises log minutes/kcal and bodyweight exercises log reps
   // only (no weight) — look up the exercise's category to decide which
@@ -59,8 +63,19 @@ export function WorkoutForm({
     () =>
       initialEntries?.map((entry) => ({
         ...entry,
-        sets: entry.sets.length > 0 ? entry.sets : [defaultSet(entry.exerciseId)],
+        // A plan workout starts with one empty row per target set.
+        sets:
+          entry.sets.length > 0
+            ? entry.sets
+            : Array.from({ length: entry.target && entry.target.minutes === undefined ? entry.target.sets : 1 }, () =>
+                defaultSet(entry.exerciseId)
+              ),
       })) ?? []
+  );
+  const optionalCount = entries.filter((e) => e.optional).length;
+  // Optional plan exercises start collapsed, unless one already has data.
+  const [showOptional, setShowOptional] = useState(() =>
+    entries.some((e) => e.optional && e.sets.some((s) => s.weightKg || s.reps || s.minutes || s.kcal))
   );
   const [selectedExerciseId, setSelectedExerciseId] = useState(exercises[0]?._id ?? '');
   const [showNewExercise, setShowNewExercise] = useState(false);
@@ -171,6 +186,57 @@ export function WorkoutForm({
     );
   }
 
+  function repsPlaceholder(entry: WorkoutEntry) {
+    const t = entry.target;
+    if (!t?.repsMin) return 'toistot';
+    return t.repsMax && t.repsMax !== t.repsMin ? `${t.repsMin}–${t.repsMax}` : String(t.repsMin);
+  }
+
+  // "＝": fills a set with the target (top of the rep range), so a set done
+  // exactly as planned is one tap — only what differed needs typing.
+  function fillTarget(entryIdx: number, setIdx: number) {
+    const t = entries[entryIdx].target;
+    if (!t) return;
+    const kind = setKind(entries[entryIdx].exerciseId);
+    const filled: WorkoutSet =
+      kind === 'cardio'
+        ? { minutes: t.minutes ?? 0, kcal: entries[entryIdx].sets[setIdx].kcal ?? 0 }
+        : kind === 'bodyweight' || t.weightKg === undefined
+          ? { ...entries[entryIdx].sets[setIdx], reps: t.repsMax ?? t.repsMin ?? 0 }
+          : { weightKg: t.weightKg, reps: t.repsMax ?? t.repsMin ?? 0 };
+    setEntries((prev) =>
+      prev.map((entry, i) =>
+        i !== entryIdx ? entry : { ...entry, sets: entry.sets.map((s, j) => (j === setIdx ? filled : s)) }
+      )
+    );
+  }
+
+  function fillButton(entry: WorkoutEntry, entryIdx: number, setIdx: number) {
+    if (!entry.target) return null;
+    return (
+      <button
+        type="button"
+        onClick={() => fillTarget(entryIdx, setIdx)}
+        aria-label="Täytä tavoite"
+        className="ml-auto shrink-0 rounded-lg px-3 py-2 text-sm text-forest-700 hover:bg-forest-100"
+      >
+        ＝
+      </button>
+    );
+  }
+
+  function formatSets(sets: WorkoutSet[]) {
+    return sets
+      .map((s) =>
+        s.minutes || s.kcal
+          ? `${s.minutes ?? 0} min`
+          : s.weightKg
+            ? `${String(s.weightKg).replace('.', ',')} × ${s.reps ?? 0}`
+            : `${s.reps ?? 0}`
+      )
+      .join(', ');
+  }
+
   function addSet(entryIdx: number) {
     setEntries((prev) =>
       prev.map((entry, i) =>
@@ -237,6 +303,90 @@ export function WorkoutForm({
     }
   }
 
+  function renderEntry(entry: WorkoutEntry, entryIdx: number) {
+    const last = lastResults?.[entry.exerciseId];
+    return (
+      <div key={entryIdx} className="rounded-xl border border-sand-200 bg-sand-50 p-3">
+        <div className="mb-2 flex items-start justify-between">
+          <div className="min-w-0">
+            <div className="truncate font-medium text-ink">{exerciseName(entry.exerciseId)}</div>
+            {entry.target && <div className="text-xs text-forest-700">Tavoite {formatTarget(entry.target)}</div>}
+            {last && <div className="text-xs text-ink-faint">Viimeksi {formatSets(last.sets)}</div>}
+          </div>
+          <button onClick={() => removeEntry(entryIdx)} className="-my-2 -mr-2 shrink-0 px-3 py-2 text-sm text-red-600">
+            Poista
+          </button>
+        </div>
+        <div className="space-y-2">
+          {entry.sets.map((set, setIdx) => {
+            const kind = setKind(entry.exerciseId);
+            if (kind === 'cardio') {
+              return (
+                <div key={setIdx} className="flex items-center gap-2">
+                  <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
+                  <DecimalInput
+                    placeholder={entry.target?.minutes ? String(entry.target.minutes) : 'min'}
+                    value={set.minutes}
+                    onValueChange={(v) => updateSet(entryIdx, setIdx, 'minutes', v)}
+                    className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
+                  />
+                  <span className="text-xs text-ink-faint">min</span>
+                  <DecimalInput
+                    placeholder="kcal"
+                    value={set.kcal}
+                    onValueChange={(v) => updateSet(entryIdx, setIdx, 'kcal', v)}
+                    className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
+                  />
+                  <span className="text-xs text-ink-faint">kcal</span>
+                  {fillButton(entry, entryIdx, setIdx)}
+                </div>
+              );
+            }
+            if (kind === 'bodyweight') {
+              return (
+                <div key={setIdx} className="flex items-center gap-2">
+                  <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
+                  <DecimalInput
+                    integer
+                    placeholder={repsPlaceholder(entry)}
+                    value={set.reps}
+                    onValueChange={(v) => updateSet(entryIdx, setIdx, 'reps', v)}
+                    className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
+                  />
+                  <span className="text-xs text-ink-faint">toistoa</span>
+                  {fillButton(entry, entryIdx, setIdx)}
+                </div>
+              );
+            }
+            return (
+              <div key={setIdx} className="flex items-center gap-2">
+                <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
+                <DecimalInput
+                  placeholder={entry.target?.weightKg !== undefined ? String(entry.target.weightKg).replace('.', ',') : 'kg'}
+                  value={set.weightKg}
+                  onValueChange={(v) => updateSet(entryIdx, setIdx, 'weightKg', v)}
+                  className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
+                />
+                <span className="text-ink-faint">×</span>
+                <DecimalInput
+                  integer
+                  placeholder={repsPlaceholder(entry)}
+                  value={set.reps}
+                  onValueChange={(v) => updateSet(entryIdx, setIdx, 'reps', v)}
+                  className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
+                />
+                {fillButton(entry, entryIdx, setIdx)}
+              </div>
+            );
+          })}
+        </div>
+        <button onClick={() => addSet(entryIdx)} className="-ml-2 mt-1 px-2 py-2 text-sm text-terracotta">
+          + Lisää sarja
+        </button>
+      </div>
+    );
+  }
+
   return (
     // min-w-0: a fieldset's default min-width is its widest content (the
     // longest exercise name in the select), which pushed the buttons off
@@ -300,80 +450,24 @@ export function WorkoutForm({
       )}
 
       <div className="space-y-3">
-        {entries.map((entry, entryIdx) => (
-          <div key={entryIdx} className="rounded-xl border border-sand-200 bg-sand-50 p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="min-w-0 truncate font-medium text-ink">{exerciseName(entry.exerciseId)}</span>
-              <button onClick={() => removeEntry(entryIdx)} className="-my-2 -mr-2 shrink-0 px-3 py-2 text-sm text-red-600">
-                Poista
-              </button>
-            </div>
-            <div className="space-y-2">
-              {entry.sets.map((set, setIdx) => {
-                const kind = setKind(entry.exerciseId);
-                if (kind === 'cardio') {
-                  return (
-                    <div key={setIdx} className="flex items-center gap-2">
-                      <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
-                      <DecimalInput
-                        placeholder="min"
-                        value={set.minutes}
-                        onValueChange={(v) => updateSet(entryIdx, setIdx, 'minutes', v)}
-                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
-                      />
-                      <span className="text-xs text-ink-faint">min</span>
-                      <DecimalInput
-                        placeholder="kcal"
-                        value={set.kcal}
-                        onValueChange={(v) => updateSet(entryIdx, setIdx, 'kcal', v)}
-                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
-                      />
-                      <span className="text-xs text-ink-faint">kcal</span>
-                    </div>
-                  );
-                }
-                if (kind === 'bodyweight') {
-                  return (
-                    <div key={setIdx} className="flex items-center gap-2">
-                      <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
-                      <DecimalInput
-                        integer
-                        placeholder="toistot"
-                        value={set.reps}
-                        onValueChange={(v) => updateSet(entryIdx, setIdx, 'reps', v)}
-                        className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
-                      />
-                      <span className="text-xs text-ink-faint">toistoa</span>
-                    </div>
-                  );
-                }
-                return (
-                  <div key={setIdx} className="flex items-center gap-2">
-                    <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
-                    <DecimalInput
-                      placeholder="kg"
-                      value={set.weightKg}
-                      onValueChange={(v) => updateSet(entryIdx, setIdx, 'weightKg', v)}
-                      className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
-                    />
-                    <span className="text-ink-faint">×</span>
-                    <DecimalInput
-                      integer
-                      placeholder="toistot"
-                      value={set.reps}
-                      onValueChange={(v) => updateSet(entryIdx, setIdx, 'reps', v)}
-                      className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
-                    />
-                  </div>
-                );
-              })}
-            </div>
-            <button onClick={() => addSet(entryIdx)} className="-ml-2 mt-1 px-2 py-2 text-sm text-terracotta">
-              + Lisää sarja
-            </button>
-          </div>
-        ))}
+        {entries.map((entry, entryIdx) => (entry.optional ? null : renderEntry(entry, entryIdx)))}
       </div>
+
+      {optionalCount > 0 && (
+        <div className="mt-3">
+          <button
+            onClick={() => setShowOptional((v) => !v)}
+            className="-ml-2 px-2 py-2 text-sm font-medium text-ink-muted"
+          >
+            {showOptional ? '▾' : '▸'} Valinnaiset ({optionalCount})
+          </button>
+          {showOptional && (
+            <div className="mt-1 space-y-3">
+              {entries.map((entry, entryIdx) => (entry.optional ? renderEntry(entry, entryIdx) : null))}
+            </div>
+          )}
+        </div>
+      )}
 
       {entries.length > 0 && (
         <button

@@ -15,6 +15,7 @@ import { mealTemplatesRouter } from './routes/mealTemplates.js';
 import { exportRouter } from './routes/export.js';
 import { aiRouter } from './routes/ai.js';
 import { adminRouter, adminClaimRouter } from './routes/admin.js';
+import { plansRouter } from './routes/plans.js';
 import { getDb } from './db.js';
 import { forwardAsyncErrors } from './utils/asyncErrors.js';
 
@@ -60,6 +61,7 @@ app.use('/api/workout-templates', workoutTemplatesRouter);
 app.use('/api/meal-templates', mealTemplatesRouter);
 app.use('/api/export', exportRouter);
 app.use('/api/ai', aiRouter);
+app.use('/api/plans', plansRouter);
 app.use('/api/admin', adminClaimRouter);
 app.use('/api/admin', adminRouter);
 

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { apiFetch, ApiError } from '../api/client';
 import { getExercises } from '../api/exercises';
 import { getActiveWorkout } from '../utils/activeWorkout';
+import { cachedGet } from '../api/cache';
+import { activePlanPath, type ActivePlanResponse } from '../api/plans';
 import { aiContextNote } from '../utils/aiContextNote';
 import { Layout } from '../components/Layout';
 import { todayIso } from '../utils/dates';
@@ -46,6 +48,7 @@ export function PlanWorkoutPage() {
   const [aiRationale, setAiRationale] = useState<string | null>(null);
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [manageError, setManageError] = useState<string | null>(null);
+  const [planName, setPlanName] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
 
   function loadExercises() {
@@ -60,6 +63,7 @@ export function PlanWorkoutPage() {
   }
 
   useEffect(() => {
+    cachedGet<ActivePlanResponse>(activePlanPath(), (res) => setPlanName(res.plan?.name ?? null));
     loadExercises();
     loadTemplates();
   }, []);
@@ -177,6 +181,17 @@ export function PlanWorkoutPage() {
       <h1 className="mb-4 flex items-center gap-2 text-xl font-bold text-ink">
         <span>🏋️</span> Suunnittele treeni
       </h1>
+
+      <Link
+        to="/ohjelma"
+        className="mb-4 flex items-center justify-between rounded-2xl border border-sand-200 bg-sand-50 p-3 transition hover:border-sand-300"
+      >
+        <div>
+          <div className="text-xs text-ink-muted">📋 Treeniohjelma</div>
+          <div className="font-semibold text-ink">{planName ?? 'Tuo AI:n tekemä ohjelma'}</div>
+        </div>
+        <span className="text-terracotta">›</span>
+      </Link>
 
       {activeWorkout && (
         <Link

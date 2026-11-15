@@ -4,7 +4,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { WorkoutModel, WORKOUT_STATUSES, type Workout } from '../models/Workout.js';
 import { ExerciseModel } from '../models/Exercise.js';
 import { isValidDateString, startOfDay } from '../utils/dates.js';
-import { exerciseProgress, overallRate, type SessionInput } from '../utils/progress.js';
+import { computeProgressSummary } from '../utils/progressSummary.js';
 
 interface NewRecord {
   exerciseId: string;
@@ -126,25 +126,32 @@ workoutsRouter.get('/history', async (req, res) => {
 // /kehitys: a combined weight×reps (or reps / cardio) trend per exercise
 // plus a weighted overall rate — see utils/progress.ts for the method.
 workoutsRouter.get('/progress', async (req, res) => {
-  const workouts = await WorkoutModel.find({ userId: req.userId, status: 'done' }).sort({ date: 1 });
-  const byExercise = new Map<string, SessionInput[]>();
+  res.json(await computeProgressSummary(req.userId!));
+});
+
+// Must come before GET /:id too. The most recent done sets per exercise
+// ("Viimeksi 80 × 10, 10, 9" on the workout screen), excluding the workout
+// being edited.
+workoutsRouter.get('/last-results', async (req, res) => {
+  const ids = typeof req.query.exerciseIds === 'string' ? req.query.exerciseIds.split(',') : [];
+  const validIds = ids.filter((id) => Types.ObjectId.isValid(id)).slice(0, 30);
+  const exclude = typeof req.query.exclude === 'string' && Types.ObjectId.isValid(req.query.exclude) ? req.query.exclude : null;
+  const workouts = await WorkoutModel.find({
+    userId: req.userId,
+    status: 'done',
+    'entries.exerciseId': { $in: validIds },
+    ...(exclude ? { _id: { $ne: exclude } } : {}),
+  })
+    .sort({ date: -1 })
+    .limit(60);
+  const results: Record<string, { date: Date; sets: unknown[] }> = {};
   for (const w of workouts) {
     for (const e of w.entries) {
       const id = e.exerciseId.toString();
-      byExercise.set(id, [...(byExercise.get(id) ?? []), { date: w.date, sets: e.sets }]);
+      if (validIds.includes(id) && !results[id] && e.sets.length > 0) results[id] = { date: w.date, sets: e.sets };
     }
   }
-  const exercises = await ExerciseModel.find({ _id: { $in: [...byExercise.keys()] } });
-
-  const items = exercises
-    .map((ex) => {
-      const p = exerciseProgress(ex.category, byExercise.get(ex._id.toString()) ?? []);
-      return p && { exerciseId: ex._id.toString(), name: ex.name, category: ex.category, ...p };
-    })
-    .filter((p): p is NonNullable<typeof p> => p !== null)
-    .sort((a, b) => (b.ratePerMonth ?? -Infinity) - (a.ratePerMonth ?? -Infinity));
-
-  res.json({ overallRatePerMonth: overallRate(items), exercises: items });
+  res.json({ results });
 });
 
 workoutsRouter.get('/:id', async (req, res) => {

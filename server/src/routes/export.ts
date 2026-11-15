@@ -8,6 +8,8 @@ import { StepEntryModel } from '../models/StepEntry.js';
 import { MealTemplateModel } from '../models/MealTemplate.js';
 import { WorkoutTemplateModel } from '../models/WorkoutTemplate.js';
 import { ExerciseModel } from '../models/Exercise.js';
+import { PlanModel } from '../models/Plan.js';
+import { ExerciseAliasModel } from '../models/ExerciseAlias.js';
 
 export const exportRouter = Router();
 exportRouter.use(requireAuth);
@@ -18,7 +20,7 @@ exportRouter.use(requireAuth);
 // hashes) and only exports the two fields of a profile.Profile that are
 // actually personal.
 exportRouter.get('/', async (req, res) => {
-  const [user, workouts, foodEntries, weightEntries, stepEntries, mealTemplates, workoutTemplates, exercises] =
+  const [user, workouts, foodEntries, weightEntries, stepEntries, mealTemplates, workoutTemplates, exercises, plans, exerciseAliases] =
     await Promise.all([
       UserModel.findById(req.userId).select('email heightCm birthDate sex activityLevel createdAt'),
       WorkoutModel.find({ userId: req.userId }).sort({ date: 1 }),
@@ -30,6 +32,8 @@ exportRouter.get('/', async (req, res) => {
       // Not user-owned (shared catalog), included so exerciseId references
       // in `workouts` are human-readable without a second lookup.
       ExerciseModel.find().sort({ name: 1 }),
+      PlanModel.find({ userId: req.userId }).sort({ startedAt: 1 }),
+      ExerciseAliasModel.find({ userId: req.userId }),
     ]);
 
   res.json({
@@ -42,5 +46,7 @@ exportRouter.get('/', async (req, res) => {
     mealTemplates,
     workoutTemplates,
     exercises,
+    plans,
+    exerciseAliases,
   });
 });
