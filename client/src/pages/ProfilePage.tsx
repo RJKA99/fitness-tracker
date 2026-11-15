@@ -154,6 +154,14 @@ export function ProfilePage() {
         <span>👤</span> Profiili
       </h1>
 
+      <Link
+        to="/ohje"
+        className="mb-4 flex items-center justify-between rounded-2xl border border-sand-200 bg-sand-50 p-3 transition hover:border-sand-300"
+      >
+        <span className="font-medium text-ink">📖 Ohjeet: ohjelma, treenin kirjaus, kehitys</span>
+        <span className="text-terracotta">›</span>
+      </Link>
+
       <form onSubmit={save} className="space-y-3 rounded-2xl border border-sand-200 bg-sand-50 p-4">
         <div>
           <label className="mb-1 block text-xs font-medium text-ink-muted">Pituus (cm)</label>

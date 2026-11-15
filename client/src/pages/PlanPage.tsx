@@ -90,9 +90,14 @@ export function PlanPage() {
         <h1 className="flex items-center gap-2 text-xl font-bold text-ink">
           <span>📋</span> Ohjelma
         </h1>
-        <Link to="/treeni" className="-mr-2 px-2 py-2 text-sm text-terracotta">
-          Suunnittele yksittäinen
-        </Link>
+        <div className="-mr-2 flex items-center text-sm">
+          <Link to="/ohje#aloitus" className="px-2 py-2 text-terracotta">
+            Ohje
+          </Link>
+          <Link to="/treeni" className="px-2 py-2 text-terracotta">
+            Yksittäinen treeni
+          </Link>
+        </div>
       </div>
 
       {data === null && <p className="text-sm text-ink-muted">Ladataan...</p>}

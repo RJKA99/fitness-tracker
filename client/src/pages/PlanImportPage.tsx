@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiFetch, ApiError } from '../api/client';
 import { getExercises } from '../api/exercises';
 import { Layout } from '../components/Layout';
@@ -120,7 +120,12 @@ export function PlanImportPage() {
       <h1 className="mb-1 flex items-center gap-2 text-xl font-bold text-ink">
         <span>📥</span> Tuo ohjelma
       </h1>
-      <p className="mb-3 text-sm text-ink-muted">Liitä AI:n kirjoittama ohjelma. Esikatselu päivittyy kirjoittaessa.</p>
+      <p className="mb-3 text-sm text-ink-muted">
+        Liitä AI:n kirjoittama ohjelma. Esikatselu päivittyy kirjoittaessa.{' '}
+        <Link to="/ohje#muoto" className="text-terracotta">
+          Muoto-ohje
+        </Link>
+      </p>
 
       <textarea
         value={text}

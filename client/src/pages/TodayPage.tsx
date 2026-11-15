@@ -142,6 +142,9 @@ export function TodayPage() {
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-xl font-bold text-ink">Tänään</h1>
         <div className="-mr-2 flex items-center text-sm">
+          <Link to="/ohje" className="px-2 py-2 text-ink-faint transition hover:text-ink-soft">
+            Ohjeet
+          </Link>
           <Link to="/profiili" className="px-2 py-2 text-ink-faint transition hover:text-ink-soft">
             Profiili
           </Link>
