@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../api/client';
+import { DecimalInput } from './DecimalInput';
 import type { Exercise, WorkoutEntry, WorkoutSet } from '../types';
 
 const CATEGORIES: { value: string; label: string }[] = [
@@ -155,13 +156,7 @@ export function WorkoutForm({
     setEntries((prev) => [...prev, { exerciseId: selectedExerciseId, sets: [defaultSet(selectedExerciseId)] }]);
   }
 
-  function updateSet(entryIdx: number, setIdx: number, field: keyof WorkoutSet, input: HTMLInputElement) {
-    // A number input the browser can't parse (e.g. "22,5" typed with a
-    // comma-decimal keyboard) reports value "" — which Number() would turn
-    // into 0 and silently wipe the set. Ignore those keystrokes instead.
-    if (input.validity.badInput) return;
-    const value = Number(input.value.replace(',', '.'));
-    if (!Number.isFinite(value)) return;
+  function updateSet(entryIdx: number, setIdx: number, field: keyof WorkoutSet, value: number) {
     setEntries((prev) =>
       prev.map((entry, i) =>
         i !== entryIdx
@@ -306,21 +301,17 @@ export function WorkoutForm({
                   return (
                     <div key={setIdx} className="flex items-center gap-2">
                       <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
-                      <input
-                        type="number"
-                        inputMode="decimal"
+                      <DecimalInput
                         placeholder="min"
-                        value={set.minutes || ''}
-                        onChange={(e) => updateSet(entryIdx, setIdx, 'minutes', e.target)}
+                        value={set.minutes}
+                        onValueChange={(v) => updateSet(entryIdx, setIdx, 'minutes', v)}
                         className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
                       />
                       <span className="text-xs text-ink-faint">min</span>
-                      <input
-                        type="number"
-                        inputMode="decimal"
+                      <DecimalInput
                         placeholder="kcal"
-                        value={set.kcal || ''}
-                        onChange={(e) => updateSet(entryIdx, setIdx, 'kcal', e.target)}
+                        value={set.kcal}
+                        onValueChange={(v) => updateSet(entryIdx, setIdx, 'kcal', v)}
                         className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
                       />
                       <span className="text-xs text-ink-faint">kcal</span>
@@ -331,12 +322,11 @@ export function WorkoutForm({
                   return (
                     <div key={setIdx} className="flex items-center gap-2">
                       <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
-                      <input
-                        type="number"
-                        inputMode="numeric"
+                      <DecimalInput
+                        integer
                         placeholder="toistot"
-                        value={set.reps || ''}
-                        onChange={(e) => updateSet(entryIdx, setIdx, 'reps', e.target)}
+                        value={set.reps}
+                        onValueChange={(v) => updateSet(entryIdx, setIdx, 'reps', v)}
                         className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
                       />
                       <span className="text-xs text-ink-faint">toistoa</span>
@@ -346,21 +336,18 @@ export function WorkoutForm({
                 return (
                   <div key={setIdx} className="flex items-center gap-2">
                     <span className="w-5 text-sm text-ink-faint">{setIdx + 1}.</span>
-                    <input
-                      type="number"
-                      inputMode="decimal"
+                    <DecimalInput
                       placeholder="kg"
-                      value={set.weightKg || ''}
-                      onChange={(e) => updateSet(entryIdx, setIdx, 'weightKg', e.target)}
+                      value={set.weightKg}
+                      onValueChange={(v) => updateSet(entryIdx, setIdx, 'weightKg', v)}
                       className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
                     />
                     <span className="text-ink-faint">×</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
+                    <DecimalInput
+                      integer
                       placeholder="toistot"
-                      value={set.reps || ''}
-                      onChange={(e) => updateSet(entryIdx, setIdx, 'reps', e.target)}
+                      value={set.reps}
+                      onValueChange={(v) => updateSet(entryIdx, setIdx, 'reps', v)}
                       className="w-20 rounded-lg border border-sand-200 bg-sand-50 px-2 py-2 text-center text-ink outline-none focus:border-terracotta/60"
                     />
                   </div>

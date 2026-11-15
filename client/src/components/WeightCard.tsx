@@ -36,7 +36,7 @@ export function WeightCard({
   }
 
   async function save() {
-    const n = Number(input);
+    const n = Number(input.replace(',', '.'));
     if (!n) return;
     setSaving(true);
     try {
@@ -54,7 +54,9 @@ export function WeightCard({
         <div className="flex items-center gap-1.5">
           <input
             autoFocus
-            type="number"
+            // text + decimal keypad: iOS number inputs reject "72,5" from a
+            // Finnish keyboard (see DecimalInput)
+            type="text"
             inputMode="decimal"
             placeholder="kg"
             value={input}
