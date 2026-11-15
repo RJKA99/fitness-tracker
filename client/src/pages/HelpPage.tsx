@@ -126,7 +126,7 @@ export function HelpPage() {
 
         <Section id="muoto" title="📝 Ohjelman tekstimuoto">
           <p>AI kirjoittaa tämän muodon automaattisesti, mutta voit myös muokata ohjelmaa käsin ennen tuontia.</p>
-          <pre className="overflow-x-auto rounded-lg bg-white/70 p-3 font-mono text-xs leading-relaxed text-ink">
+          <pre className="whitespace-pre-wrap break-words rounded-lg bg-white/70 p-3 font-mono text-xs leading-relaxed text-ink">
             {FORMAT_EXAMPLE}
           </pre>
           <ul className="list-disc space-y-1.5 pl-5">
